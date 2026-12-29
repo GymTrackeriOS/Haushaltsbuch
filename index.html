@@ -5,94 +5,389 @@
 <title>Haushaltsbuch</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4f7f5">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#eef4ee;--fg:#17263a;--mut:#56687a;--line:#b9cfbf;--card:#fbfdfb;--in:#17724a;--out:#b3342f;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#101a19;--fg:#e4ede8;--mut:#9db0ab;--line:#2d443d;--card:#17231f;--in:#5fcf97;--out:#ff8a80;color-scheme:dark}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 0 calc(5rem + env(safe-area-inset-bottom))}
-main{max-width:32rem;margin:auto;padding:1rem}
-h2{font-size:1.05rem;margin:1.6rem 0 .5rem;border-bottom:1px solid var(--line)}
-input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.5rem;min-width:0;width:100%}
-button{width:auto}input[type=checkbox]{width:auto}
-.row{display:flex;gap:.5rem;margin-bottom:.5rem;align-items:center}
-.li{display:flex;justify-content:space-between;gap:.5rem;align-items:center;border-bottom:1px solid var(--line);padding:.5rem 0}
-.big{font-size:2.4rem;font-weight:700;display:inline-block;border-bottom:4px double var(--fg)}
-.in{color:var(--in)}.out{color:var(--out)}.mut{color:var(--mut);font-size:.85rem}
-.bar{height:6px;background:var(--line)}.bar i{display:block;height:100%;background:var(--in)}.bar i.over{background:var(--out)}
-.main{width:100%;background:var(--fg);color:var(--bg);font-weight:700}
-.sm{width:7rem;text-align:right}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;padding:.9rem 0}nav .on{font-weight:700;border-top:3px solid var(--fg)}
-section{display:none}section.on{display:block}
-#remind{border:2px solid var(--out);border-radius:8px;padding:.6rem}
-svg{width:100%}svg text{fill:var(--mut);font-size:10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.7rem;margin-bottom:.6rem}
-.card .li{border:0;padding:0 0 .4rem}
+:root{
+  --bg:#f3f6f4;
+  --card:#ffffff;
+  --card-2:#f8faf9;
+  --fg:#182420;
+  --mut:#63756e;
+  --line:#e1eae5;
+  --accent:#16a34a;
+  --accent-dark:#117a37;
+  --accent-soft:#e6f7ec;
+  --in:#16a34a;
+  --out:#ef4444;
+  --out-soft:#feeceb;
+  --warn:#f59e0b;
+  --blue:#2563eb;
+  --blue-soft:#eaf1ff;
+  --shadow:0 4px 14px rgba(15, 35, 25, .06);
+  --radius:20px;
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1513;
+    --card:#16211e;
+    --card-2:#1c2a26;
+    --fg:#edf4f0;
+    --mut:#94a8a0;
+    --line:#263832;
+    --accent:#22c55e;
+    --accent-dark:#15803d;
+    --accent-soft:#143020;
+    --in:#4ade80;
+    --out:#f87171;
+    --out-soft:#351919;
+    --blue:#60a5fa;
+    --blue-soft:#16273d;
+    --shadow:0 6px 18px rgba(0, 0, 0, .28);
+    color-scheme:dark;
+  }
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-variant-numeric:tabular-nums;
+  padding:calc(.5rem + env(safe-area-inset-top)) 0 calc(5.8rem + env(safe-area-inset-bottom));
+}
+main{max-width:30rem;margin:auto;padding:.75rem 1rem}
+
+/* Header & Month Picker */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.15rem;letter-spacing:-.02em}
+.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+#month{
+  width:auto;
+  background:var(--card);
+  border:2px solid var(--line);
+  border-radius:14px;
+  padding:.45rem .75rem;
+  font-weight:700;
+  font-size:.9rem;
+  box-shadow:var(--shadow);
+}
+
+/* Typography & Section Titles */
+h2{
+  font-size:.95rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  color:var(--mut);
+  margin:1.5rem 0 .65rem .25rem;
+  border:0;
+  display:flex;
+  align-items:center;
+  gap:.4rem;
+}
+
+/* Hero Card */
+.hero{
+  background:linear-gradient(135deg,#172b24 0%,#1d4b37 100%);
+  color:#fff;
+  border-radius:24px;
+  padding:1.35rem 1.25rem;
+  box-shadow:0 12px 28px rgba(17, 65, 45, .24);
+  margin-bottom:1rem;
+  position:relative;
+  overflow:hidden;
+}
+.hero.neg{background:linear-gradient(135deg,#451a1a 0%,#991b1b 100%);box-shadow:0 12px 28px rgba(153, 27, 27, .25)}
+.hero::after{
+  content:"";position:absolute;right:-35px;top:-35px;width:130px;height:130px;
+  border-radius:50%;background:rgba(255,255,255,.07);pointer-events:none;
+}
+.hero-label{font-size:.82rem;font-weight:600;opacity:.82;letter-spacing:.01em}
+.big{font-size:2.35rem;font-weight:800;letter-spacing:-.03em;margin:.2rem 0 .85rem;line-height:1.1;border:0;display:block}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.pill{
+  background:rgba(255,255,255,.12);
+  border-radius:14px;
+  padding:.55rem .7rem;
+  backdrop-filter:blur(6px);
+}
+.pill span{display:block;font-size:.72rem;opacity:.8;font-weight:600}
+.pill strong{font-size:.98rem;font-weight:700}
+.hero-info{margin-top:.75rem;padding-top:.65rem;border-top:1px solid rgba(255,255,255,.15);font-size:.78rem;opacity:.85;line-height:1.4}
+
+/* Cards & Lists */
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:.9rem 1rem;
+  margin-bottom:.75rem;
+  box-shadow:var(--shadow);
+}
+.group-card{padding:.25rem 1rem}
+.li{
+  display:flex;
+  justify-content:space-between;
+  gap:.75rem;
+  align-items:center;
+  border-bottom:1px solid var(--line);
+  padding:.75rem 0;
+}
+.li:last-child{border-bottom:0}
+.li[data-edit]{cursor:pointer;transition:transform .12s ease}
+.li[data-edit]:active{transform:scale(.98)}
+.li-left{display:flex;align-items:center;gap:.75rem;min-width:0;flex:1}
+.ico{
+  width:40px;height:40px;flex:0 0 40px;
+  border-radius:14px;
+  display:grid;place-items:center;
+  font-size:1.2rem;
+  background:var(--card-2);
+  border:1px solid var(--line);
+}
+.ico.e{background:var(--accent-soft);border-color:transparent}
+.ico.a{background:var(--out-soft);border-color:transparent}
+.ico.u{background:var(--blue-soft);border-color:transparent}
+.li-text{min-width:0}
+.li-title{font-weight:700;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mut{color:var(--mut);font-size:.8rem}
+.amt{font-weight:800;font-size:.96rem;white-space:nowrap}
+.in{color:var(--in)}.out{color:var(--out)}
+
+/* Progress Bars (Duolingo-Style) */
+.bar{
+  height:10px;
+  background:var(--line);
+  border-radius:999px;
+  overflow:hidden;
+  margin-top:.4rem;
+}
+.bar i{
+  display:block;
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#16a34a,#22c55e);
+  transition:width .35s ease;
+}
+.bar i.over{background:linear-gradient(90deg,#dc2626,#f87171)}
+.bud-card{padding:.8rem .95rem;margin-bottom:.6rem}
+.bud-top{display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.bud-name{font-weight:700;font-size:.95rem}
+
+/* Forms & Tactile Buttons */
+.row{display:flex;gap:.5rem;margin-bottom:.6rem;align-items:center}
+input,select,button{
+  font:inherit;
+  color:var(--fg);
+  background:var(--card);
+  border:2px solid var(--line);
+  border-radius:14px;
+  padding:.65rem .8rem;
+  min-width:0;
+  width:100%;
+  transition:border-color .15s, transform .1s;
+}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--accent)}
+button{
+  width:auto;
+  font-weight:700;
+  cursor:pointer;
+  padding:.6rem .95rem;
+}
+button:active{transform:translateY(2px)}
+button[data-rm],button[data-hide],button[data-rmcat]{
+  padding:.35rem .65rem;
+  border-radius:10px;
+  background:var(--out-soft);
+  color:var(--out);
+  border-color:transparent;
+  font-weight:800;
+}
+.main{
+  width:100%;
+  background:var(--accent);
+  color:#fff;
+  border:0;
+  border-bottom:4px solid var(--accent-dark);
+  border-radius:16px;
+  padding:.82rem 1rem;
+  font-weight:800;
+  font-size:1rem;
+  letter-spacing:.01em;
+}
+.main:active{border-bottom-width:1px;transform:translateY(3px)}
+.sm{width:6.8rem;text-align:right;padding:.4rem .55rem;font-weight:700;font-size:.88rem;border-radius:12px}
+
+/* Remind Banner */
+#remind{
+  background:var(--out-soft);
+  border:2px solid var(--out);
+  border-radius:16px;
+  padding:.7rem .9rem;
+  justify-content:space-between;
+  font-weight:700;
+  font-size:.88rem;
+  margin-bottom:.85rem;
+}
+#remind button{background:var(--out);color:#fff;border:0;border-radius:12px;padding:.45rem .75rem}
+
+/* Details / Accordions */
+details.card summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card summary::after{content:"▾";color:var(--mut)}
+details.card[open] summary::after{content:"▴"}
+
+/* Charts */
+svg{width:100%;display:block;margin-top:.5rem}
+svg text{fill:var(--mut);font-size:10px;font-weight:700}
+
+/* Bottom Navigation */
+nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  display:flex;
+  background:var(--card);
+  border-top:1px solid var(--line);
+  padding:.35rem .4rem calc(.4rem + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 20px rgba(0,0,0,.05);
+  z-index:20;
+}
+nav button{
+  flex:1;
+  border:0;
+  background:transparent;
+  color:var(--mut);
+  padding:.4rem .15rem;
+  font-size:.7rem;
+  font-weight:700;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:.18rem;
+  border-radius:14px;
+}
+nav button .ni{font-size:1.25rem;line-height:1;filter:grayscale(.8) opacity(.75);transition:transform .15s}
+nav button.on{color:var(--accent);background:var(--accent-soft)}
+nav button.on .ni{filter:none;transform:translateY(-1px)}
+
+section{display:none}
+section.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <main>
-<div id="remind" class="row" hidden><span>Monatliches Backup fällig.</span><button data-act="backup">Jetzt sichern</button></div>
-<div class="row"><input type="month" id="month" aria-label="Monat"></div>
+<div id="remind" class="row" hidden><span>💾 Monatliches Backup fällig</span><button data-act="backup">Sichern</button></div>
 
-<section id="s0" class="on"><div id="head"></div><h2>Budgets</h2><div id="budgets"></div><h2>Buchungen</h2><div id="list"></div></section>
+<div class="topbar">
+  <div class="brand"><span class="brand-dot"></span>Haushaltsbuch</div>
+  <input type="month" id="month" aria-label="Monat">
+</div>
+
+<section id="s0" class="on">
+  <div id="head"></div>
+  <h2>🎯 Budgets</h2>
+  <div id="budgets"></div>
+  <h2>📋 Buchungen</h2>
+  <div id="list" class="card group-card"></div>
+</section>
 
 <section id="s1">
-<h2 id="ftitle">Neue Buchung</h2>
-<div class="row"><select id="typ"><option value="a">Ausgabe</option><option value="e">Einnahme</option><option value="u">Umbuchung</option></select><input id="amt" inputmode="decimal" placeholder="Betrag in €"></div>
-<div class="row"><select id="cat" aria-label="Kategorie"></select></div>
-<div class="row"><select id="acc" aria-label="Konto"></select><select id="to" aria-label="Zielkonto"></select></div>
-<div class="row"><input type="date" id="date"></div>
-<div class="row"><input id="note" placeholder="Notiz"></div>
-<label class="row" id="replabel"><input type="checkbox" id="rep"> monatlich wiederholen</label>
-<button class="main" data-act="save">Speichern</button>
-<div class="row" id="editbtns" hidden><button data-act="del">Buchung löschen</button><button data-act="cancel">Abbrechen</button></div>
-<h2>CSV vom Bankkonto</h2>
-<div class="row"><select id="csvacc" aria-label="Konto für Import"></select></div>
-<input type="file" id="csv" accept=".csv,text/csv">
-<div id="preview"></div>
+  <h2 id="ftitle">✨ Neue Buchung</h2>
+  <div class="card">
+    <div class="row">
+      <select id="typ"><option value="a">Ausgabe</option><option value="e">Einnahme</option><option value="u">Umbuchung</option></select>
+      <input id="amt" inputmode="decimal" placeholder="0,00 €" style="font-weight:800">
+    </div>
+    <div class="row"><select id="cat" aria-label="Kategorie"></select></div>
+    <div class="row"><select id="acc" aria-label="Konto"></select><select id="to" aria-label="Zielkonto"></select></div>
+    <div class="row"><input type="date" id="date"></div>
+    <div class="row"><input id="note" placeholder="Notiz (z. B. Rewe, Miete)"></div>
+    <label class="row" id="replabel" style="font-weight:600;padding:.2rem 0"><input type="checkbox" id="rep"> monatlich wiederholen</label>
+    <button class="main" data-act="save">Speichern</button>
+    <div class="row" id="editbtns" style="margin-top:.6rem;margin-bottom:0" hidden>
+      <button data-act="del" style="flex:1;background:var(--out-soft);color:var(--out);border:0">Löschen</button>
+      <button data-act="cancel" style="flex:1">Abbrechen</button>
+    </div>
+  </div>
+
+  <h2>🏦 CSV vom Bankkonto</h2>
+  <div class="card">
+    <div class="row"><select id="csvacc" aria-label="Konto für Import"></select></div>
+    <input type="file" id="csv" accept=".csv,text/csv">
+    <div id="preview" style="margin-top:.6rem"></div>
+  </div>
 </section>
 
 <section id="s2"><div id="year"></div></section>
 
 <section id="s4">
-<h2>Prognose: 6 Monate</h2><div id="fc"></div>
-<details class="card"><summary>Welche Konten zählen als verfügbar?</summary><div id="liq"></div></details>
-<h2>Rücklagen</h2><div id="res"></div>
-<div class="row"><input id="rn" placeholder="z. B. Kfz-Steuer"><input id="rc" inputmode="decimal" placeholder="Jahresbetrag €"></div>
-<label class="mut">Fällig am<input type="date" id="rd"></label>
-<div class="row"><input id="rs" inputmode="decimal" placeholder="Schon zurückgelegt € (optional)"></div>
-<div class="row"><select id="rr" aria-label="Monatsrate"></select></div>
-<div class="row"><select id="ra" aria-label="Konto für neue Rate"></select></div>
-<button class="main" data-act="addres">Rücklage anlegen</button>
+  <h2>🔮 Prognose: 6 Monate</h2>
+  <div id="fc"></div>
+  <details class="card"><summary>Welche Konten zählen als verfügbar?</summary><div id="liq" style="margin-top:.6rem"></div></details>
+
+  <h2>🛡️ Rücklagen</h2>
+  <div id="res"></div>
+  <div class="card">
+    <div class="row"><input id="rn" placeholder="z. B. Kfz-Steuer"><input id="rc" inputmode="decimal" placeholder="Jahresbetrag €"></div>
+    <label class="mut" style="display:block;margin-bottom:.6rem;font-weight:600">Fällig am<input type="date" id="rd" style="margin-top:.25rem"></label>
+    <div class="row"><input id="rs" inputmode="decimal" placeholder="Schon zurückgelegt € (optional)"></div>
+    <div class="row"><select id="rr" aria-label="Monatsrate"></select></div>
+    <div class="row"><select id="ra" aria-label="Konto für neue Rate"></select></div>
+    <button class="main" data-act="addres">Rücklage anlegen</button>
+  </div>
 </section>
 
 <section id="s3">
-<h2>Backup auf GitHub</h2>
-<div class="card"><p id="ghs" role="status"></p>
-<div class="row"><input id="ghr" placeholder="benutzer/repository" autocapitalize="off" autocorrect="off"></div>
-<div class="row"><input id="ght" type="password" placeholder="Zugriffstoken" autocomplete="off"></div>
-<div class="row"><button data-act="ghsave">Verbinden</button><button data-act="ghoff">Trennen</button></div>
-<div class="row"><button data-act="ghup">Jetzt hochladen</button><button data-act="ghload">Wiederherstellen</button></div></div>
-<h2>Sparziele</h2><div id="goals"></div>
-<div class="row"><input id="gn" placeholder="Ziel"><input id="gt" inputmode="decimal" placeholder="Summe €"></div>
-<div class="row"><select id="ga" aria-label="Konto zum Ziel"></select><button data-act="addgoal">Anlegen</button></div>
-<h2>Wiederkehrend</h2><div id="recs"></div>
-<h2>Konten</h2><div id="accs"></div>
-<div class="row"><input id="an" placeholder="Neues Konto"><button data-act="addacc">Anlegen</button></div>
-<h2>Kategorien</h2>
-<div class="row"><select id="ct"><option value="a">Ausgabe</option><option value="e">Einnahme</option></select><input id="cn" placeholder="Neue Kategorie"><button data-act="addcat">+</button></div>
-<div id="cats"></div>
-<h2>Backup</h2>
-<p class="mut" id="lastbak"></p>
-<div class="row"><button data-act="backup">Backup speichern</button></div>
-<p class="mut">Daten oder Backup laden (ersetzt alles):</p>
-<input type="file" id="restore" accept=".json,application/json">
+  <h2>☁️ Backup auf GitHub</h2>
+  <div class="card">
+    <p id="ghs" role="status" class="mut" style="margin-top:0;font-weight:600"></p>
+    <div class="row"><input id="ghr" placeholder="benutzer/repository" autocapitalize="off" autocorrect="off"></div>
+    <div class="row"><input id="ght" type="password" placeholder="Zugriffstoken" autocomplete="off"></div>
+    <div class="row"><button data-act="ghsave" style="flex:1">Verbinden</button><button data-act="ghoff" style="flex:1">Trennen</button></div>
+    <div class="row" style="margin-bottom:0"><button data-act="ghup" style="flex:1">Hochladen</button><button data-act="ghload" style="flex:1">Wiederherstellen</button></div>
+  </div>
+
+  <h2>🏆 Sparziele</h2>
+  <div id="goals"></div>
+  <div class="card">
+    <div class="row"><input id="gn" placeholder="Ziel"><input id="gt" inputmode="decimal" placeholder="Summe €"></div>
+    <div class="row" style="margin-bottom:0"><select id="ga" aria-label="Konto zum Ziel"></select><button data-act="addgoal" class="main" style="width:auto;padding:.65rem 1rem">Anlegen</button></div>
+  </div>
+
+  <h2>🔁 Wiederkehrend</h2>
+  <div id="recs" class="card group-card"></div>
+
+  <h2>💳 Konten</h2>
+  <div id="accs" class="card group-card"></div>
+  <div class="row"><input id="an" placeholder="Neues Konto"><button data-act="addacc" style="background:var(--accent);color:#fff;border:0">Anlegen</button></div>
+
+  <h2>🏷️ Kategorien</h2>
+  <div class="row"><select id="ct" style="width:8.5rem"><option value="a">Ausgabe</option><option value="e">Einnahme</option></select><input id="cn" placeholder="Neue Kategorie"><button data-act="addcat" style="background:var(--accent);color:#fff;border:0">+</button></div>
+  <div id="cats" class="card group-card"></div>
+
+  <h2>💾 Lokales Backup</h2>
+  <div class="card">
+    <p class="mut" id="lastbak" style="margin-top:0"></p>
+    <div class="row"><button class="main" data-act="backup">Backup speichern</button></div>
+    <p class="mut" style="margin:.7rem 0 .35rem">Daten oder Backup laden (ersetzt alles):</p>
+    <input type="file" id="restore" accept=".json,application/json">
+  </div>
 </section>
 </main>
-<nav><button data-tab="0" class="on">Übersicht</button><button data-tab="1">Buchen</button><button data-tab="2">Jahr</button><button data-tab="3">Plan</button><button data-tab="4">Mehr</button></nav>
+
+<nav>
+  <button data-tab="0" class="on"><span class="ni">🏠</span>Übersicht</button>
+  <button data-tab="1"><span class="ni">➕</span>Buchen</button>
+  <button data-tab="2"><span class="ni">📊</span>Jahr</button>
+  <button data-tab="3"><span class="ni">🔮</span>Plan</button>
+  <button data-tab="4"><span class="ni">⚙️</span>Mehr</button>
+</nav>
 
 <script>
 const KEY='haushaltsbuch2',$=id=>document.getElementById(id);
@@ -108,6 +403,22 @@ let db=blank(),locked=false,edit=null,rows=[];
 const valid=d=>d&&d.v===2&&['acc','tx','rec','goals'].every(k=>Array.isArray(d[k]))&&d.cats&&d.bud;
 try{const r=localStorage.getItem(KEY);if(r){const d=JSON.parse(r);if(!valid(d))throw 0;db=d}}catch(e){locked=true;alert('Gespeicherte Daten sind nicht lesbar. Es wird nichts überschrieben.')}
 function save(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(db));schedule()}catch(e){alert('Speichern fehlgeschlagen. Bitte Backup erstellen.')}}
+
+const iconFor=(k,t)=>{
+  if(t==='u')return'🔄';
+  if(t==='k')return'⚖️';
+  const s=String(k||'').toLowerCase();
+  if(/miete|wohn|strom|gas|internet|nebenkost/.test(s))return'🏠';
+  if(/lebensmittel|supermarkt|rewe|aldi|lidl|edeka|essen|bäcker/.test(s))return'🛒';
+  if(/auto|tank|kfz|bahn|bus|ticket|sprit|verkehr/.test(s))return'🚗';
+  if(/freizeit|kino|urlaub|reise|hobby|sport|gym|restaurant|caf/.test(s))return'🎉';
+  if(/gehalt|lohn|einkommen|bonus|erstattung/.test(s))return'💰';
+  if(/rücklage|spar|etf|aktie|depot/.test(s))return'🛡️';
+  if(/gesundheit|arzt|apotheke|drogerie|dm|rossmann/.test(s))return'💊';
+  if(/abo|netflix|spotify|handy|mobil|versicherung/.test(s))return'📱';
+  if(/kleidung|shop|amazon/.test(s))return'🛍️';
+  return t==='e'?'📈':'💸';
+};
 
 function cents(s){s=String(s).replace(/[^\d,.\-+]/g,'');
   if(/,\d{1,2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');
@@ -131,35 +442,67 @@ function formLists(){const t=$('typ').value;
 
 function render(){
   const m=$('month').value||ymd(new Date()).slice(0,7),inc=sum(m,'e'),out=sum(m,'a');
-  let label='Saldo',val=inc-out,info='';
+  let label='Monatssaldo',val=inc-out,info='';
   if(m===ymd(new Date()).slice(0,7)){
     const open=t=>db.rec.filter(r=>r.t===t&&r.next.startsWith(m)).reduce((s,r)=>s+r.c,0);
     label='Noch verfügbar bis Monatsende';val+=open('e')-open('a')-open('u');
-    info=`<br>Noch offen: Fixkosten ${eur(open('a'))}, Sparraten ${eur(open('u'))}, Einnahmen ${eur(open('e'))}`}
-  $('head').innerHTML=`<div>${label}</div><div class="big ${val<0?'out':''}">${eur(val)}</div><p class="mut">Einnahmen ${eur(inc)}, Ausgaben ${eur(out)}${info}</p>`;
+    info=`<div class="hero-info">Offen: Fixkosten ${eur(open('a'))} · Sparraten ${eur(open('u'))} · Einnahmen ${eur(open('e'))}</div>`}
+  $('head').innerHTML=`<div class="hero ${val<0?'neg':''}">
+    <div class="hero-label">${label}</div>
+    <div class="big">${eur(val)}</div>
+    <div class="hero-grid">
+      <div class="pill"><span>↗ Einnahmen</span><strong>${eur(inc)}</strong></div>
+      <div class="pill"><span>↘ Ausgaben</span><strong>${eur(out)}</strong></div>
+    </div>${info}</div>`;
 
-  $('budgets').innerHTML=['*',...tops('a')].map(c=>{const spent=c==='*'?out:sum(m,'a',c),b=db.bud[c]||0,n=c==='*'?'Gesamt':c;
-    return `<div class="li"><span>${esc(n)}<br><span class="mut">${eur(spent)}${b?(spent>b?`, ${eur(spent-b)} drüber`:`, noch ${eur(b-spent)}`):''}</span></span><input class="sm" inputmode="decimal" placeholder="Limit" data-bud="${esc(c)}" value="${b?(b/100).toFixed(2).replace('.',','):''}"></div>${b?meter(spent,b,spent>b):''}`}).join('');
+  $('budgets').innerHTML=['*',...tops('a')].map(c=>{
+    const spent=c==='*'?out:sum(m,'a',c),b=db.bud[c]||0,n=c==='*'?'Gesamtbudget':c,pct=b?Math.round(spent/b*100):0;
+    return `<div class="card bud-card">
+      <div class="bud-top">
+        <div>
+          <div class="bud-name">${c==='*'?'🎯 ':iconFor(c,'a')+' '}${esc(n)}</div>
+          <div class="mut">${eur(spent)}${b?(spent>b?` · <b class="out">${eur(spent-b)} drüber</b>`:` · noch ${eur(b-spent)} (${pct}%)`):''}</div>
+        </div>
+        <input class="sm" inputmode="decimal" placeholder="Limit €" data-bud="${esc(c)}" value="${b?(b/100).toFixed(2).replace('.',','):''}">
+      </div>${b?meter(spent,b,spent>b):''}</div>`}).join('');
 
-  $('list').innerHTML=db.tx.filter(x=>x.d.startsWith(m)).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>
-    `<div class="li" data-edit="${esc(x.id)}"><span>${esc(x.t==='u'?accName(x.a)+' → '+accName(x.to):x.t==='k'?'Kontokorrektur':x.k)}<br><span class="mut">${de(x.d)} ${esc(x.n)}</span></span><span class="${x.t==='e'?'in':x.t==='a'?'out':''}">${x.t==='a'?'−':x.t==='e'?'+':''}${eur(x.c)}</span></div>`).join('')||'<p class="mut">Keine Buchungen in diesem Monat.</p>';
+  $('list').innerHTML=db.tx.filter(x=>x.d.startsWith(m)).sort((a,b)=>b.d.localeCompare(a.d)).map(x=>{
+    const title=x.t==='u'?accName(x.a)+' → '+accName(x.to):x.t==='k'?'Kontokorrektur':x.k;
+    return `<div class="li" data-edit="${esc(x.id)}">
+      <div class="li-left">
+        <div class="ico ${x.t}">${iconFor(x.k,x.t)}</div>
+        <div class="li-text">
+          <div class="li-title">${esc(title)}</div>
+          <div class="mut">${de(x.d)}${x.n?' · '+esc(x.n):''}</div>
+        </div>
+      </div>
+      <span class="amt ${x.t==='e'?'in':x.t==='a'?'out':''}">${x.t==='a'?'−':x.t==='e'?'+':''}${eur(x.c)}</span>
+    </div>`}).join('')||'<p class="mut" style="text-align:center;padding:1rem 0">Keine Buchungen in diesem Monat.</p>';
 
   const y=m.slice(0,4),mv=[...Array(12)].map((_,i)=>[sum(y+'-'+pad(i+1),'e'),sum(y+'-'+pad(i+1),'a')]),max=Math.max(1,...mv.flat());
   const share=(p,title)=>{const total=sum(p,'a'),l=tops('a').map(c=>[c,sum(p,'a',c)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
-    return `<h2>${title}</h2>`+l.map(([c,v])=>`<div class="li"><span>${esc(c)}</span><span>${eur(v)} <span class="mut">${Math.round(v/total*100)} %</span></span></div>${meter(v,total)}`).join('')};
+    return `<h2>${title}</h2><div class="card">`+(l.map(([c,v])=>`<div style="margin-bottom:.75rem"><div class="bud-top"><span style="font-weight:700">${iconFor(c,'a')} ${esc(c)}</span><span><b>${eur(v)}</b> <span class="mut">${Math.round(v/total*100)}%</span></span></div>${meter(v,total)}</div>`).join('')||'<p class="mut">Keine Ausgaben.</p>')+'</div>'};
   const yi=sum(y,'e'),ya=sum(y,'a');
-  $('year').innerHTML=`<h2>Jahr ${y}</h2><p>Einnahmen ${eur(yi)}<br>Ausgaben ${eur(ya)}<br><b>Saldo ${eur(yi-ya)}</b></p><svg viewBox="0 0 360 140">${mv.map((v,i)=>v.map((n,j)=>`<rect x="${i*30+3+j*12}" y="${120-n/max*115}" width="11" height="${n/max*115}" fill="var(--${j?'out':'in'})"/>`).join('')+`<text x="${i*30+15}" y="134" text-anchor="middle">${'JFMAMJJASOND'[i]}</text>`).join('')}</svg>`+share(m,'Kategorien im Monat')+share(y,'Kategorien im Jahr');
+  $('year').innerHTML=`<h2>📅 Jahr ${y}</h2><div class="hero ${yi-ya<0?'neg':''}">
+    <div class="hero-label">Jahressaldo ${y}</div>
+    <div class="big">${eur(yi-ya)}</div>
+    <div class="hero-grid">
+      <div class="pill"><span>↗ Einnahmen</span><strong>${eur(yi)}</strong></div>
+      <div class="pill"><span>↘ Ausgaben</span><strong>${eur(ya)}</strong></div>
+    </div></div>
+    <div class="card"><svg viewBox="0 0 360 140">${mv.map((v,i)=>v.map((n,j)=>`<rect x="${i*30+3+j*12}" y="${120-n/max*115}" width="11" height="${n/max*115}" rx="3" fill="var(--${j?'out':'in'})"/>`).join('')+`<text x="${i*30+15}" y="135" text-anchor="middle">${'JFMAMJJASOND'[i]}</text>`).join('')}</svg></div>`
+    +share(m,'📊 Kategorien im Monat')+share(y,'📈 Kategorien im Jahr');
 
-  $('goals').innerHTML=db.goals.map((g,i)=>{const v=balance(g.acc);return `<div class="li"><span>${esc(g.n)}<br><span class="mut">${eur(v)} von ${eur(g.c)} (${esc(accName(g.acc))})</span></span><button data-rm="goals" data-i="${i}">×</button></div>${meter(v,g.c)}`}).join('');
-  $('recs').innerHTML=db.rec.map((r,i)=>`<div class="li"><span>${esc(r.n||r.k||'Umbuchung')}<br><span class="mut">${eur(r.c)}, nächste am ${de(r.next)}</span></span><button data-rm="rec" data-i="${i}">×</button></div>`).join('')||'<p class="mut">Beim Buchen „monatlich wiederholen“ ankreuzen.</p>';
-  $('accs').innerHTML=db.acc.map((a,i)=>a.hide?'':`<div class="li"><span>${esc(a.n)}</span><span>${eur(balance(a.id))} <button data-hide="${i}">×</button></span></div>`).join('');
-  $('cats').innerHTML=['a','e'].map(t=>db.cats[t].map((c,i)=>`<div class="li"><span class="${t==='e'?'in':''}">${esc(c)}</span><button data-rmcat="${t}" data-i="${i}">×</button></div>`).join('')).join('');
+  $('goals').innerHTML=db.goals.map((g,i)=>{const v=balance(g.acc);return `<div class="card"><div class="bud-top"><div><b>🏆 ${esc(g.n)}</b><div class="mut">${eur(v)} von ${eur(g.c)} · ${esc(accName(g.acc))}</div></div><button data-rm="goals" data-i="${i}">×</button></div>${meter(v,g.c)}</div>`}).join('')||'';
+  $('recs').innerHTML=db.rec.map((r,i)=>`<div class="li"><div class="li-left"><div class="ico u">🔁</div><div class="li-text"><div class="li-title">${esc(r.n||r.k||'Umbuchung')}</div><div class="mut">${eur(r.c)} · nächste am ${de(r.next)}</div></div></div><button data-rm="rec" data-i="${i}">×</button></div>`).join('')||'<p class="mut" style="padding:.8rem 0">Beim Buchen „monatlich wiederholen“ ankreuzen.</p>';
+  $('accs').innerHTML=db.acc.map((a,i)=>a.hide?'':`<div class="li"><span style="font-weight:700">💳 ${esc(a.n)}</span><span style="display:flex;align-items:center;gap:.5rem"><b>${eur(balance(a.id))}</b><button data-hide="${i}">×</button></span></div>`).join('');
+  $('cats').innerHTML=['a','e'].map(t=>db.cats[t].map((c,i)=>`<div class="li"><span class="${t==='e'?'in':''}" style="font-weight:700">${iconFor(c,t)} ${esc(c)}</span><button data-rmcat="${t}" data-i="${i}">×</button></div>`).join('')).join('');
   $('lastbak').textContent=db.bak?'Letztes Backup: '+de(db.bak):'Noch kein Backup erstellt.';
   $('remind').hidden=!db.tx.length||db.bak.slice(0,7)===ymd(new Date()).slice(0,7);
   renderPlan();
 }
 function tab(i){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i==j));document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i==j));scrollTo(0,0)}
-function reset(){edit=null;$('amt').value=$('note').value='';$('rep').checked=false;$('date').value=ymd(new Date());$('ftitle').textContent='Neue Buchung';$('editbtns').hidden=true;$('replabel').hidden=false}
+function reset(){edit=null;$('amt').value=$('note').value='';$('rep').checked=false;$('date').value=ymd(new Date());$('ftitle').textContent='✨ Neue Buchung';$('editbtns').hidden=true;$('replabel').hidden=false}
 
 async function backup(){
   const t=ymd(new Date()),file=new File([JSON.stringify({...db,bak:t})],`haushaltsbuch-${t}.json`,{type:'application/json'});
@@ -195,7 +538,7 @@ document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
     edit=x.id;$('typ').value=x.t;formLists();
     if(x.t!=='u'){if(!db.cats[x.t].includes(x.k))$('cat').add(new Option(x.k,x.k));$('cat').value=x.k}
     $('acc').value=x.a;$('to').value=x.to;$('date').value=x.d;$('note').value=x.n;$('amt').value=(x.c/100).toFixed(2).replace('.',',');
-    $('ftitle').textContent='Buchung bearbeiten';$('editbtns').hidden=false;$('replabel').hidden=true;tab(1)}
+    $('ftitle').textContent='✏️ Buchung bearbeiten';$('editbtns').hidden=false;$('replabel').hidden=true;tab(1)}
 });
 document.addEventListener('change',e=>{const c=e.target.dataset.bud;if(c!==undefined){const v=cents(e.target.value);if(v>0)db.bud[c]=v;else delete db.bud[c];save();render()}});
 $('typ').onchange=formLists;$('month').onchange=render;
@@ -225,7 +568,7 @@ $('csv').onchange=async e=>{const file=e.target.files[0];if(!file)return;const b
     const v=cents(r[bi]||'');if(!v)continue;const t=v<0?'a':'e',c=Math.abs(v),n=texts.map(i=>r[i]).filter(Boolean).join(' ').slice(0,90),a=$('csvacc').value;
     const dup=db.tx.find(x=>!used.has(x.id)&&x.d===d&&x.c===c&&(x.a===a&&x.t===t||x.t==='u'&&(t==='a'?x.a:x.to)===a));if(dup)used.add(dup.id);
     rows.push({t,c,d,n,a,to:'',k:guess(t,n),dup:!!dup})}
-  $('preview').innerHTML=rows.map((x,i)=>`<div class="li" data-row="${i}"><input type="checkbox" ${x.dup?'':'checked'}><span style="flex:1;min-width:0"><span class="mut">${de(x.d)} ${esc(x.n)}${x.dup?' (schon vorhanden)':''}</span><select>${opts(db.cats[x.t].map(c=>[c,c]),x.k)}</select></span><span class="${x.t==='e'?'in':'out'}">${eur(x.c)}</span></div>`).join('')+(rows.length?'<button class="main" data-act="imp">Ausgewählte importieren</button>':'<p class="mut">Keine Umsätze erkannt.</p>')};
+  $('preview').innerHTML=rows.map((x,i)=>`<div class="li" data-row="${i}"><input type="checkbox" ${x.dup?'':'checked'}><span style="flex:1;min-width:0"><span class="mut">${de(x.d)} ${esc(x.n)}${x.dup?' (schon vorhanden)':''}</span><select style="margin-top:.3rem">${opts(db.cats[x.t].map(c=>[c,c]),x.k)}</select></span><span class="amt ${x.t==='e'?'in':'out'}">${eur(x.c)}</span></div>`).join('')+(rows.length?'<button class="main" style="margin-top:.6rem" data-act="imp">Ausgewählte importieren</button>':'<p class="mut">Keine Umsätze erkannt.</p>')};
 
 $('restore').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!valid(d))throw 0;
   if(confirm(`${d.tx.length} Buchungen laden und alles ersetzen?`)){db=d;locked=false;catchUp();formLists();render();tab(0)}}catch(x){alert('Keine gültige Haushaltsbuch-Datei.')}e.target.value=''};
@@ -244,9 +587,9 @@ function renderPlan(){
     const saved=r.start+db.tx.reduce((s,x)=>s+((x.t==='a'||x.t==='u')&&low(x.n)===r.note&&x.d>from&&x.d<=today?x.c:0),0);
     let left=0;if(rule)for(let d=rule.next;d<=r.due;d=nextMonth(d,rule.day))left++;
     const miss=r.c-saved-(rule?.c||0)*left;
-    return `<div class="card"><div class="li"><b>${esc(r.n)}</b><button data-rm="res" data-i="${i}">×</button></div>${meter(saved,r.c)}
-    <p class="mut">${eur(saved)} von ${eur(r.c)}, fällig am ${de(r.due)}<br>Monatsrate rechnerisch ${eur(Math.ceil(r.c/12))}, gebucht ${eur(rule?.c||0)}</p>
-    <div class="${miss>0?'out':'in'}">${miss>0?`Es fehlen ${eur(miss)}. Nötig: ${eur(Math.ceil((r.c-saved)/Math.max(1,left)))} pro Monat (${left} Raten).`:'Reicht bis zum Termin.'}</div></div>`}).join('')||'<p class="mut">Noch keine Rücklage angelegt.</p>';
+    return `<div class="card"><div class="bud-top"><b>🛡️ ${esc(r.n)}</b><button data-rm="res" data-i="${i}">×</button></div>${meter(saved,r.c)}
+    <p class="mut" style="margin:.45rem 0">${eur(saved)} von ${eur(r.c)} · fällig am ${de(r.due)}<br>Rate rechnerisch ${eur(Math.ceil(r.c/12))}, gebucht ${eur(rule?.c||0)}</p>
+    <div style="font-weight:700;font-size:.85rem" class="${miss>0?'out':'in'}">${miss>0?`⚠️ Es fehlen ${eur(miss)}. Nötig: ${eur(Math.ceil((r.c-saved)/Math.max(1,left)))} / Monat (${left} Raten).`:'✅ Reicht bis zum Termin.'}</div></div>`}).join('')||'<p class="mut" style="margin-left:.25rem">Noch keine Rücklage angelegt.</p>';
   $('rr').innerHTML=opts([['','Neue Monatsrate anlegen'],...db.rec.filter(x=>x.t!=='e'&&x.n).map(x=>[low(x.n),'Vorhanden: '+x.n+' ('+eur(x.c)+')'])],$('rr').value);
   $('ra').innerHTML=accOpts($('ra').value);
 
@@ -261,9 +604,9 @@ function renderPlan(){
   const net=vi-va+rules;
   const list=[1,2,3,4,5,6].map(i=>{bal+=net;return{n:new Date(now.getFullYear(),now.getMonth()+i,1).toLocaleDateString('de-DE',{month:'long',year:'numeric'}),bal}});
   const max=Math.max(1,...list.map(x=>x.bal));
-  $('fc').innerHTML=`<div class="card"><p class="mut">Pro Monat: variable Einnahmen ${eur(vi)}, variable Ausgaben ${eur(va)} (Median aus ${past.length} Monaten), wiederkehrend ${eur(rules)}.</p>`+
-    list.map(x=>`<div class="li"><span>${x.n}</span><span class="${x.bal<costs?'out':''}">${eur(x.bal)}${x.bal<0?' (reicht nicht)':x.bal<costs?' (knapp)':''}</span></div>${meter(x.bal,max,x.bal<costs)}`).join('')+'</div>';
-  $('liq').innerHTML=db.acc.filter(a=>!a.hide).map(a=>`<label class="row"><input type="checkbox" data-liq="${esc(a.id)}"${L.has(a.id)?' checked':''}> ${esc(a.n)} (${eur(balance(a.id))})</label>`).join('');
+  $('fc').innerHTML=`<div class="card"><p class="mut" style="margin-top:0">Ø Monat (Median aus ${past.length} Mon.): +${eur(vi)} / −${eur(va)} · Fix ${eur(rules)}</p>`+
+    list.map(x=>`<div style="margin-bottom:.75rem"><div class="bud-top"><span style="font-weight:700">${x.n}</span><span class="amt ${x.bal<costs?'out':''}">${eur(x.bal)}${x.bal<0?' (reicht nicht)':x.bal<costs?' (knapp)':''}</span></div>${meter(x.bal,max,x.bal<costs)}</div>`).join('')+'</div>';
+  $('liq').innerHTML=db.acc.filter(a=>!a.hide).map(a=>`<label class="row" style="font-weight:600"><input type="checkbox" data-liq="${esc(a.id)}"${L.has(a.id)?' checked':''}> ${esc(a.n)} (${eur(balance(a.id))})</label>`).join('');
 }
 document.addEventListener('change',e=>{const id=e.target.dataset.liq;if(id===undefined)return;db.liquid=db.liquid.filter(x=>x!==id);if(e.target.checked)db.liquid.push(id);save();render()});
 
@@ -291,7 +634,7 @@ async function sync(manual){
   try{
     if(!(await(await api('')).json()).private)throw Error('Das Repository ist öffentlich. Es wird nichts hochgeladen.');
     const sha=await remoteSha();
-    if(sha&&sha!==gh.sha&&!(manual&&confirm('Im Repository liegt ein anderer Stand. Überschreiben?')))return status('Im Repository liegt ein anderer Stand. Wähle „Wiederherstellen“ oder „Jetzt hochladen“.');
+    if(sha&&sha!==gh.sha&&!(manual&&confirm('Im Repository liegt ein anderer Stand. Überschreiben?')))return status('Im Repository liegt ein anderer Stand. Wähle „Wiederherstellen“ oder „Hochladen“.');
     const r=await api(FILE,{method:'PUT',body:JSON.stringify({message:'Backup '+new Date().toISOString(),content:b64(body),sha})});
     gh.sha=(await r.json()).content.sha;gh.hash=h;gh.at=new Date().toLocaleString('de-DE');keep();
     db.bak=ymd(new Date());status();save();render();
