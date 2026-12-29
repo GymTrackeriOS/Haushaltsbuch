@@ -525,7 +525,7 @@ function spielSum(m,skip){return db.tx.reduce((s,x)=>s+(x.id!==skip&&x.d.startsW
 function spielOk(x){if(!isSpiel(x))return true;const t=spielSum(x.d.slice(0,7),x.id)+x.c;
   return t<=db.spiel.c||confirm(`Spielgeld-Limit überschritten: ${eur(t)} von ${eur(db.spiel.c)}. Wirklich buchen?`)}
 function norm(d){
-  migrate(d);
+  migrate(d);delete d.spiel;delete d.bud?.['*'];
   d.res??=[];d.goals??=[];d.rec??=[];d.bud??={};d.liquid??=[];d.caticon??={};
   for(const a of d.acc){
     a.anfang=+a.anfang||0;
@@ -976,14 +976,14 @@ function render(){
   $('accs').innerHTML=groups+archHTML||'<p class="empty">Keine Konten vorhanden.</p>';
 
   // Budgets
-  const sp=db.spiel?spielSum(m):0;
-  $('budgets').innerHTML=(db.spiel?`<div class="card" style="padding:.75rem .95rem;margin-bottom:.55rem;border:2px solid var(--${sp>db.spiel.c?'out':'accent'})"><b>🔒 Spielgeld: Tuning + Trading</b><div class="mut">${eur(sp)} von ${eur(db.spiel.c)}${sp>db.spiel.c?` · <b class="out">${eur(sp-db.spiel.c)} drüber</b>`:` · noch ${eur(db.spiel.c-sp)}`}</div>${meter(sp,db.spiel.c,sp>db.spiel.c)}</div>`:'')+['*',...tops('a')].map(c=>{
-    const spent=c==='*'?out:sum(m,'a',c)-(c==='Auto'?sum(m,'a','Auto / Tuning'):0),b=db.bud[c]||0,n=c==='*'?'Gesamtbudget':c==='Auto'?'Auto (ohne Tuning)':c,pct2=b?Math.round(spent/b*100):0;
+  const limited=tops('a').filter(c=>db.bud[c]),limit=limited.reduce((t,c)=>t+db.bud[c],0),used=limited.reduce((t,c)=>t+sum(m,'a',c),0);
+  $('budgets').innerHTML=['*',...tops('a')].map(c=>{
+    const spent=c==='*'?used:sum(m,'a',c),b=c==='*'?limit:db.bud[c]||0,n=c==='*'?'Gesamtbudget':c,pct2=b?Math.round(spent/b*100):0;
     return `<div class="card" style="padding:.75rem .95rem;margin-bottom:.55rem">
       <div class="bud-top">
         <div class="bud-open" data-budview="${esc(c)}"><div style="font-weight:700">${c==='*'?'🎯 ':iconFor(c,'a')+' '}${esc(n)} <span class="mut">›</span></div>
         <div class="mut">${eur(spent)}${b?(spent>b?` · <b class="out">${eur(spent-b)} drüber</b>`:` · noch ${eur(b-spent)} (${pct2}%)`):''}</div></div>
-        <input class="sm" inputmode="decimal" placeholder="Limit €" data-bud="${esc(c)}" value="${b?(b/100).toFixed(2).replace('.',','):''}">
+        ${c==='*'?`<div style="text-align:right"><b>${eur(limit)}</b><div class="mut">Summe der Limits${out>used?`<br>ohne Limit: ${eur(out-used)}`:''}</div></div>`:`<input class="sm" inputmode="decimal" placeholder="Limit €" data-bud="${esc(c)}" value="${b?(b/100).toFixed(2).replace('.',','):''}">`}
       </div>${b?meter(spent,b,spent>b):''}</div>`;
   }).join('');
 
@@ -1121,11 +1121,11 @@ const act={backup,closesheet:closeSheet,
   reseticon(b){delete db.caticon[b.dataset.key];save();render();openSheet(iconPickerHTML(b.dataset.key))},
   budview(c){
     const m=$('month').value;
-    const txs=db.tx.filter(x=>x.d.startsWith(m)&&x.t==='a'&&(c==='*'||x.k===c||x.k.startsWith(c+' / '))).sort((a,b)=>b.d.localeCompare(a.d));
+    const txs=db.tx.filter(x=>x.d.startsWith(m)&&x.t==='a'&&(c==='*'||x.k===c||x.k.startsWith(c+' / '))&&(c!=='*'||db.bud[x.k.split(' / ')[0]])).sort((a,b)=>b.d.localeCompare(a.d));
     const tot=txs.reduce((s,x)=>s+x.c,0);
     editAccId=null;editTxId=null;
     openSheet(`<div class="sheet-head"><b>${c==='*'?'Gesamtbudget':esc(c)} · ${monthName(m)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
-      <div class="mut" style="margin:-.3rem 0 .6rem">${txs.length} Buchungen · <b class="out">${eur(tot)}</b>${db.bud[c]?` von ${eur(db.bud[c])}`:''}</div>
+      <div class="mut" style="margin:-.3rem 0 .6rem">${txs.length} Buchungen · <b class="out">${eur(tot)}</b>${(c==='*'?tops('a').reduce((t,k)=>t+(db.bud[k]||0),0):db.bud[c])?` von ${eur(c==='*'?tops('a').reduce((t,k)=>t+(db.bud[k]||0),0):db.bud[c])}`:''}</div>
       ${txs.length?txs.map(txRowHTML).join(''):'<p class="empty">Keine Ausgaben dieser Kategorie in diesem Monat.</p>'}`);
   },
   availinfo(){
