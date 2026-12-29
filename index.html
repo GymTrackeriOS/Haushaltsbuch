@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Haushaltsbuch</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f4f6fb">
 <link rel="manifest" href="manifest.json">
@@ -258,6 +258,12 @@ details.card summary::after{content:"▾";color:var(--accent);font-weight:900}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+html,body{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}
+input,select,textarea{font-size:16px!important}
+.acc-row>.acc-open{flex:1 1 0;min-width:0;width:auto}.acc-row .li-text{overflow:hidden}.acc-row>.eye-switch{flex:0 0 50px}
+#ovList{background:none;border:0;box-shadow:none;padding:0}
+.day-group,.day-group+.day-group{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.6rem .7rem;margin:0 0 .9rem}
+.day-group:last-child{margin-bottom:0;padding-bottom:.6rem}
 </style>
 </head>
 <body>
@@ -277,6 +283,7 @@ details.card summary::after{content:"▾";color:var(--accent);font-weight:900}
 <!-- TAB 0: ÜBERSICHT -->
 <section id="s0" class="on">
   <div id="head"></div>
+  <button id="ksdue" class="btn block" data-act="kasse" hidden>🧾 Monatlicher Kassensturz fällig</button>
   <div id="quick" class="chips"></div>
   <div id="ovAccs"></div>
   <h2><span class="hic">🧾</span><span id="ovHT">Buchungen</span></h2>
@@ -355,6 +362,7 @@ details.card summary::after{content:"▾";color:var(--accent);font-weight:900}
 <section id="s3">
   <h2><span class="hic">💳</span>Konten</h2>
   <div id="accHero"></div>
+  <button class="btn primary block" data-act="kasse" style="margin-bottom:.8rem">🧾 Kassensturz</button>
   <div id="accs"></div>
   <div class="card">
     <div class="row">
@@ -478,7 +486,33 @@ const openKeys=new Set(),closed=new Set();
 const COLORS=['#4f46e5','#2563eb','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899','#84cc16','#f97316','#64748b'];
 
 const valid=d=>d&&d.v===2&&['acc','tx','rec','goals'].every(k=>Array.isArray(d[k]))&&d.cats&&d.bud;
+function migrate(d){
+  if(d.mig)return;
+  try{localStorage.setItem(KEY+'-vor8',JSON.stringify(d))}catch{}
+  const map=(k,n)=>/rücklage|versicherung|kfz.?steuer|adac/i.test(n)&&/auto|vertr/i.test(k)?'Fixkosten'
+    :/tuning/i.test(k)?'Auto / Tuning':/reparatur/i.test(k)?'Auto / Reparatur':/tanken/i.test(k)?'Auto / Tanken':/auto-\//i.test(k)?'Auto'
+    :/lebensmittel|snack|fastfood|einkaufen/i.test(k)?'Essen':/mode|kleidung/i.test(k)?'Kleidung':/emma|geschenk/i.test(k)?'Emma & Geschenke'
+    :/spaßgeld|kulturleben/i.test(k)?'Spaßgeld':/trading|investition/i.test(k)?'Trading':/verträge|aufenthalt|semestergebühr/i.test(k)?'Fixkosten'
+    :/erstatt/i.test(k)?'Erstattungen':'Sonstiges';
+  for(const x of d.tx){
+    if((x.t==='a'||x.t==='e')&&String(x.n||'').trim().toLowerCase()==='differenz'){x.ok=x.k;if(x.t==='a')x.c=-x.c;x.t='k';x.k=''}
+    else if(x.t==='a'){x.ok=x.k;x.k=map(x.k||'',x.n||'')}}
+  for(const r of d.rec)if(r.t==='a')r.k=map(r.k||'',r.n||'');
+  d.archivCats=d.cats.a;
+  d.cats.a=['Auto','Auto / Tanken','Auto / Reparatur','Auto / Tuning','Essen','Kleidung','Emma & Geschenke','Spaßgeld','Trading','Fixkosten','Erstattungen','Sonstiges'];
+  d.caticon??={};
+  Object.entries({Auto:'🚗','Auto / Tanken':'⛽','Auto / Reparatur':'🛠️','Auto / Tuning':'🔥',Essen:'🍜',Kleidung:'🧥','Emma & Geschenke':'🎁','Spaßgeld':'🍾',Trading:'📈',Fixkosten:'📄',Erstattungen:'↩️',Sonstiges:'📦'}).forEach(([k,v])=>d.caticon['a|'+k]=v);
+  d.bud={'*':120000,Auto:20000,Essen:10000,'Spaßgeld':15000,'Emma & Geschenke':15000,Kleidung:3000,Fixkosten:30000,Sonstiges:15000};
+  d.spiel={c:10000,acc:d.acc.filter(a=>/bitvavo|robinhood|phantom|cardano/i.test(a.n)).map(a=>a.id)};
+  d.mig=1;
+}
+function isSpiel(x){const g=db.spiel;if(!g)return false;
+  return x.t==='a'?x.k==='Trading'||x.k==='Auto / Tuning':x.t==='u'&&g.acc.includes(x.to)&&!g.acc.includes(x.a)}
+function spielSum(m,skip){return db.tx.reduce((s,x)=>s+(x.id!==skip&&x.d.startsWith(m)&&isSpiel(x)?x.c:0),0)}
+function spielOk(x){if(!isSpiel(x))return true;const t=spielSum(x.d.slice(0,7),x.id)+x.c;
+  return t<=db.spiel.c||confirm(`Spielgeld-Limit überschritten: ${eur(t)} von ${eur(db.spiel.c)}. Wirklich buchen?`)}
 function norm(d){
+  migrate(d);
   d.res??=[];d.goals??=[];d.rec??=[];d.bud??={};d.liquid??=[];d.caticon??={};
   for(const a of d.acc){
     a.anfang=+a.anfang||0;
@@ -916,8 +950,9 @@ function render(){
   $('accs').innerHTML=groups+archHTML||'<p class="empty">Keine Konten vorhanden.</p>';
 
   // Budgets
-  $('budgets').innerHTML=['*',...tops('a')].map(c=>{
-    const spent=c==='*'?out:sum(m,'a',c),b=db.bud[c]||0,n=c==='*'?'Gesamtbudget':c,pct2=b?Math.round(spent/b*100):0;
+  const sp=db.spiel?spielSum(m):0;
+  $('budgets').innerHTML=(db.spiel?`<div class="card" style="padding:.75rem .95rem;margin-bottom:.55rem;border:2px solid var(--${sp>db.spiel.c?'out':'accent'})"><b>🔒 Spielgeld: Tuning + Trading</b><div class="mut">${eur(sp)} von ${eur(db.spiel.c)}${sp>db.spiel.c?` · <b class="out">${eur(sp-db.spiel.c)} drüber</b>`:` · noch ${eur(db.spiel.c-sp)}`}</div>${meter(sp,db.spiel.c,sp>db.spiel.c)}</div>`:'')+['*',...tops('a')].map(c=>{
+    const spent=c==='*'?out:sum(m,'a',c)-(c==='Auto'?sum(m,'a','Auto / Tuning'):0),b=db.bud[c]||0,n=c==='*'?'Gesamtbudget':c==='Auto'?'Auto (ohne Tuning)':c,pct2=b?Math.round(spent/b*100):0;
     return `<div class="card" style="padding:.75rem .95rem;margin-bottom:.55rem">
       <div class="bud-top">
         <div class="bud-open" data-budview="${esc(c)}"><div style="font-weight:700">${c==='*'?'🎯 ':iconFor(c,'a')+' '}${esc(n)} <span class="mut">›</span></div>
@@ -937,6 +972,7 @@ function render(){
   $('lastbak').textContent=db.bak?'Letztes Backup: '+de(db.bak):'Noch kein Backup erstellt.';
   $('remind').hidden=!db.tx.length||db.bak.slice(0,7)===cur;
 
+  $('ksdue').hidden=!db.tx.length||(db.ks||'').startsWith(cur);
   renderStats();
   renderPlan();
   formLists();
@@ -978,11 +1014,25 @@ async function backup(){
 }
 
 const act={backup,closesheet:closeSheet,
+  kasse(){editAccId=editTxId=null;
+    openSheet(`<div class="sheet-head"><b>🧾 Kassensturz</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
+    <p class="mut">Trage den echten Stand ein. Leere Felder bleiben unverändert. Bei Konten im Minus den Betrag ohne Vorzeichen eingeben.</p>`+
+    db.acc.filter(a=>!a.archived).map(a=>`<label class="fld"><span>${esc(a.n)} · laut App ${eur(balance(a.id))}</span><input inputmode="decimal" data-ks="${esc(a.id)}"></label>`).join('')+
+    '<button class="btn primary block" data-act="kassesave">Stände übernehmen</button>')},
+  kassesave(){const today=ymd(new Date()),mo=today.slice(0,7);let n=0;
+    for(const el of document.querySelectorAll('[data-ks]')){let real=cents(el.value);if(el.value.trim()===''||isNaN(real))continue;
+      const id=el.dataset.ks;if(balance(id)<0&&real>0)real=-real;
+      db.tx=db.tx.filter(x=>!(x.ks===mo&&x.a===id));
+      const diff=real-balance(id);if(diff)db.tx.push({id:uid(),t:'k',c:diff,d:today,a:id,to:'',k:'',n:'Kassensturz',ks:mo});n++}
+    if(!n)return alert('Kein Stand eingetragen.');
+    db.ks=today;save();closeSheet();render();
+    alert(`${n} Konten abgeglichen. Summe aller aktiven Konten: ${eur(db.acc.filter(a=>!a.archived&&!a.excl).reduce((s,a)=>s+balance(a.id),0))}`)},
   save(){const t=$('typ').value,c=cents($('amt').value),d=$('date').value;
     if(!c||!d||(t!=='u'&&c<0))return alert('Bitte Betrag und Datum prüfen.');
     if(t==='u'&&$('acc').value===$('to').value)return alert('Bitte zwei verschiedene Konten wählen.');
     if(t!=='u'&&!$('acc').value)return alert('Bitte ein Konto wählen.');
     const x={id:uid(),t,c,d,a:$('acc').value,to:t==='u'?$('to').value:'',k:t==='u'?'':$('cat').value,n:$('note').value.trim()};
+    if(!spielOk(x))return;
     db.tx.push(x);
     if($('rep').checked){const{id,d:_,...r}=x,day=+d.slice(8);db.rec.push({...r,day,next:nextMonth(d,day)})}
     $('month').value=d.slice(0,7);reset();catchUp();render();tab(0)},
@@ -1262,6 +1312,7 @@ Object.assign(act,{
       db=norm(d);locked=false;gh.sha=sha;gh.hash=hash(payload());keep();db.bak=ymd(new Date());catchUp();render();status()}
     catch(e){status(e.message)}}
 });
+document.addEventListener('gesturestart',e=>e.preventDefault());
 addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>sync());
 $('ghr').value=gh.repo||'';status();
