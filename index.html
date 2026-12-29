@@ -40,8 +40,14 @@ main{max-width:30rem;margin:auto;padding:.75rem 1rem}
 .monthbar input{border:0;background:transparent;font-weight:800;font-size:1rem;text-align:center;padding:.5rem .1rem;color:var(--fg);box-shadow:none;flex:1 1 auto;width:auto}
 
 h2{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:1.3rem 0 .55rem .25rem;display:flex;align-items:center;gap:.4rem}
-h2.grp-h{justify-content:space-between;cursor:pointer;user-select:none;text-transform:none;font-size:.85rem;letter-spacing:0;padding:.2rem 0}
-h2.grp-h span:last-child{font-weight:700;white-space:nowrap}
+h2.grp-h{justify-content:space-between;cursor:pointer;user-select:none;text-transform:none;font-size:.88rem;letter-spacing:0;padding:.35rem .5rem;background:var(--card-2);border:1px solid var(--line);border-radius:14px;margin-left:0}
+.grp-r{display:flex;align-items:center;gap:.4rem}
+.grp-r b{font-weight:700;white-space:nowrap;font-size:.82rem}
+
+/* Chevron-Badge: deutlich sichtbarer Aufklapp-Indikator */
+.chev{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:.78rem;font-weight:900;line-height:1;flex:0 0 auto;border:1px solid var(--accent);transition:transform .22s cubic-bezier(.2,.75,.3,1),background .2s}
+.chev.open{transform:rotate(180deg)}
+button:hover .chev,h2.grp-h:hover .chev{background:var(--accent);color:#fff}
 
 .hero{background:linear-gradient(135deg,#635bf0 0%,#4f46e5 100%);color:#fff;border-radius:22px;padding:1.25rem 1.3rem;box-shadow:0 12px 28px rgba(79,70,229,.28);margin-bottom:.85rem;cursor:pointer;user-select:none;transition:transform .18s ease}
 .hero:active{transform:scale(.995)}
@@ -53,7 +59,7 @@ h2.grp-h span:last-child{font-weight:700;white-space:nowrap}
 .hero-bar{height:6px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin-top:.75rem}
 .hero-bar i{display:block;height:100%;background:#fff;border-radius:99px;transition:width .5s ease}
 
-/* Kategorie-Chips – Text vollständig lesbar */
+/* Kategorie-Chips */
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem;padding:.15rem .1rem .55rem}
 .chip{display:flex;flex-direction:column;align-items:center;gap:.1rem;width:auto;min-width:78px;max-width:10.5rem;padding:.45rem .6rem;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:.68rem;font-weight:700;box-shadow:var(--shadow);color:var(--fg);white-space:normal;transition:transform .14s ease}
 .chip:active{transform:scale(.95)}
@@ -71,7 +77,7 @@ h2.grp-h span:last-child{font-weight:700;white-space:nowrap}
 .mut{color:var(--mut);font-size:.8rem}
 .amt{font-weight:800;font-size:.94rem;white-space:nowrap}
 .in{color:var(--in)}.out{color:var(--out)}
-.gsum{font-size:.74rem;color:var(--mut);font-weight:600;padding:.1rem 0 .5rem;display:flex;gap:.7rem;flex-wrap:wrap}
+.gsum{font-size:.74rem;color:var(--mut);font-weight:600;padding:.35rem 0 .55rem;display:flex;gap:.7rem;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 
 /* Tabellenartige Buchungszeilen */
 .txrow{display:grid;grid-template-columns:1.05fr 1.3fr auto;gap:.55rem;align-items:center;border-bottom:1px solid var(--line);padding:.52rem 0;font-size:.85rem;cursor:pointer;transition:background .14s ease}
@@ -84,9 +90,11 @@ h2.grp-h span:last-child{font-weight:700;white-space:nowrap}
 .txk{color:var(--mut);font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .txc3{font-weight:800;white-space:nowrap;text-align:right}
 
-/* Tages-Zusammenfassung */
-.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.6rem .15rem .35rem;border-top:1px solid var(--line);margin-top:.35rem}
-.day-head:first-child{border-top:0;margin-top:0}
+/* Tag-Gruppen mit Abstand */
+.day-group{padding-bottom:.9rem}
+.day-group:last-child{padding-bottom:0}
+.day-group+.day-group{border-top:1px solid var(--line);padding-top:.35rem}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.15rem .15rem .4rem}
 .day-d{font-weight:800;font-size:.98rem;letter-spacing:-.01em}
 .day-d small{font-size:.76rem;color:var(--mut);font-weight:700;margin-left:.2rem}
 .day-sum{display:flex;gap:.7rem;font-size:.86rem;font-weight:800}
@@ -106,22 +114,25 @@ h2.grp-h span:last-child{font-weight:700;white-space:nowrap}
 .bud-open{flex:1;min-width:0;cursor:pointer}
 .bud-open:active{opacity:.6}
 
-.row{display:flex;gap:.5rem;margin-bottom:.6rem;align-items:center}
+.row{display:flex;gap:.5rem;margin-bottom:.6rem;align-items:center;min-width:0}
+.row>*{min-width:0}
 input,select,button{font:inherit;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.63rem .78rem;min-width:0;width:100%}
 input:focus,select:focus{outline:none;border-color:var(--accent)}
 input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--accent)}
+/* Datumsfelder auf iOS/Android nicht ausbrechen lassen */
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;display:block}
 button{width:auto;font-weight:700;cursor:pointer;padding:.58rem .9rem;white-space:nowrap;flex:0 0 auto}
 button:active{transform:translateY(2px)}
-.row>input,.row>select{flex:1 1 auto}
+.row>input,.row>select{flex:1 1 0;min-width:0}
 button[data-rm],button[data-rmcat]{padding:.35rem .65rem;border-radius:10px;background:var(--out-soft);color:var(--out);border-color:transparent;font-weight:800}
 .main{width:100%;background:var(--accent);color:#fff;border:0;border-bottom:4px solid var(--accent-dark);border-radius:16px;padding:.8rem 1rem;font-weight:800;font-size:1rem;white-space:nowrap}
 .main:active{border-bottom-width:1px;transform:translateY(3px)}
 .sm{width:6.8rem;text-align:right;padding:.38rem .55rem;font-weight:700;font-size:.86rem;border-radius:12px;flex:0 0 auto}
 
 /* Beschriftete Formularfelder */
-.fld{display:block;margin-bottom:.6rem}
+.fld{display:block;margin-bottom:.6rem;min-width:0}
 .fld>span{display:block;font-size:.7rem;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:0 0 .22rem .2rem}
-.fld>input,.fld>select{width:100%}
+.fld>input,.fld>select{width:100%;max-width:100%;min-width:0;display:block}
 
 .seg{display:flex;gap:.35rem;background:var(--card-2);border:1px solid var(--line);border-radius:16px;padding:.25rem;margin-bottom:.65rem;overflow-x:auto}
 .seg button{flex:1 0 auto;border:0;background:transparent;color:var(--mut);border-radius:12px;padding:.45rem .55rem;font-size:.8rem;box-shadow:none}
@@ -135,7 +146,7 @@ button[data-rm],button[data-rmcat]{padding:.35rem .65rem;border-radius:10px;back
 .eye-thumb{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:.78rem;box-shadow:0 2px 6px rgba(0,0,0,.2);transform:translateX(0);transition:transform .2s}
 .eye-switch input:checked + .eye-track .eye-thumb{transform:translateX(22px)}
 
-/* Konto-Zeilen & Aufklappen */
+/* Konto-Zeilen */
 .acc-row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;border-bottom:1px solid var(--line);padding:.72rem 0}
 .acc-row:last-child{border-bottom:0}
 .acc-block{border-bottom:1px solid var(--line)}
@@ -158,13 +169,13 @@ button[data-rm],button[data-rmcat]{padding:.35rem .65rem;border-radius:10px;back
 .egrid button{width:auto;padding:.5rem 0;font-size:1.25rem;border-radius:12px;background:var(--card-2);border:1px solid var(--line);box-shadow:none}
 
 /* Monats-Gruppierung */
-.month-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.55rem .1rem;font-weight:800;font-size:.76rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);cursor:pointer;border-top:1px solid var(--line);margin-top:.4rem}
+.month-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem .15rem;font-weight:800;font-size:.76rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);cursor:pointer;border-top:1px solid var(--line);margin-top:.4rem}
 .month-head:first-child{border-top:0;margin-top:0}
 .month-body{padding-bottom:.25rem}
 
 /* Accordeon in der Analyse */
 .acc-item{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:.55rem;box-shadow:var(--shadow);overflow:hidden}
-.acc-head{width:100%;border:0;background:transparent;display:flex;justify-content:space-between;align-items:center;padding:.85rem 1rem;text-align:left;box-shadow:none}
+.acc-head{width:100%;border:0;background:transparent;display:flex;justify-content:space-between;align-items:center;padding:.85rem 1rem;text-align:left;box-shadow:none;gap:.6rem}
 .acc-body2{border-top:1px solid var(--line);padding:.25rem 1rem .6rem;background:var(--card-2)}
 
 .fab{
@@ -193,7 +204,6 @@ svg text{fill:var(--mut);font-size:9px;font-weight:700}
 .area-in{animation:fadeIn .6s ease both}
 @keyframes fadeIn{from{opacity:0}}
 circle{transform-box:fill-box;transform-origin:center}
-circle[style*="dotIn"]{animation:dotIn .3s ease both}
 @keyframes dotIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 
 .legend{display:flex;flex-wrap:wrap;gap:.45rem .8rem;margin-top:.75rem;font-size:.8rem}
@@ -202,7 +212,7 @@ circle[style*="dotIn"]{animation:dotIn .3s ease both}
 /* Bottom-Sheet / Popup */
 .sheet{position:fixed;inset:0;background:rgba(15,18,32,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:sheetBg .2s ease}
 @keyframes sheetBg{from{opacity:0}}
-.sheet-box{background:var(--card);border-radius:22px 22px 0 0;padding:1.1rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom));width:100%;max-width:30rem;max-height:85vh;overflow:auto;box-shadow:0 -10px 30px rgba(0,0,0,.25);animation:sheetUp .24s cubic-bezier(.2,.75,.3,1)}
+.sheet-box{background:var(--card);border-radius:22px 22px 0 0;padding:1.1rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom));width:100%;max-width:30rem;max-height:85vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 -10px 30px rgba(0,0,0,.25);animation:sheetUp .24s cubic-bezier(.2,.75,.3,1)}
 @keyframes sheetUp{from{transform:translateY(28px);opacity:.6}}
 .kline{display:flex;justify-content:space-between;gap:.75rem;padding:.42rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
 .kline.total{border-top:2px solid var(--line);border-bottom:0;margin-top:.4rem;padding-top:.6rem;font-size:1rem;font-weight:800}
@@ -323,8 +333,9 @@ section.on.anim-prev{animation:slidePrev .26s cubic-bezier(.2,.75,.3,1)}
   <div class="card">
     <div class="row">
       <input id="an" placeholder="Neues Konto">
-      <input id="ag" list="glist" placeholder="Überkonto">
+      <select id="ag" aria-label="Überkonto"></select>
     </div>
+    <div class="row" id="agNewWrap" hidden><input id="agNew" placeholder="Name der neuen Gruppe"></div>
     <div class="row">
       <input id="as" inputmode="decimal" placeholder="Anfangsbestand €">
       <button class="main" data-act="addacc" style="width:auto;padding:.65rem 1rem">Anlegen</button>
@@ -398,12 +409,12 @@ section.on.anim-prev{animation:slidePrev .26s cubic-bezier(.2,.75,.3,1)}
     <div class="row"><button class="main" data-act="backup">Backup speichern</button></div>
     <p class="mut" style="margin:.7rem 0 .35rem">Daten oder Backup laden (ersetzt alles):</p>
     <input type="file" id="restore" accept=".json,application/json">
+    <p class="mut" style="margin:.7rem 0 0;line-height:1.45">Das Backup enthält alle Buchungen, Konten, Überkonten, Kategorien, Icons, Budgets, Ziele und Einstellungen – ein Wiederherstellen stellt also auch deine Kontostruktur exakt wieder her.</p>
   </div>
 </section>
 </main>
 
 <div id="sheet" class="sheet" hidden><div class="sheet-box" id="sheetBox"></div></div>
-<datalist id="glist"></datalist>
 
 <button class="fab" id="fab" title="Neue Buchung" aria-label="Neue Buchung">+</button>
 
@@ -495,6 +506,9 @@ const groupNames=()=>{const set=new Set(db.acc.map(a=>a.g||'Konten'));
   const rest=[...set].filter(g=>!GROUP_ORDER.includes(g)).sort();
   return [...ordered,...rest]};
 const splitPN=list=>{let pos=0,neg=0;for(const a of list){const b=balance(a.id);if(b>0)pos+=b;else if(b<0)neg+=b}return[pos,neg]};
+const chev=open=>`<span class="chev${open?' open':''}">▾</span>`;
+const groupSelectHTML=sel=>{const cur=sel||'Konten';const list=[...new Set([...groupNames(),cur])];
+  return opts([...list.map(g=>[g,g]),['__new','＋ Neue Gruppe…']],list.includes(cur)?cur:'Konten')};
 
 function formLists(){const t=$('typ').value;
   $('catWrap').hidden=t==='u';$('toWrap').hidden=t!=='u';
@@ -522,10 +536,13 @@ function dayGroupHTML(txs){
   return [...map.entries()].map(([d,arr])=>{
     const out=arr.filter(x=>x.t==='a').reduce((s,x)=>s+x.c,0);
     const inn=arr.filter(x=>x.t==='e').reduce((s,x)=>s+x.c,0);
-    return `<div class="day-head">
-      <span class="day-d">${d.slice(8,10)}<small>${wd(d)}</small></span>
-      <span class="day-sum"><b class="out${out?'':' zero'}">−${eur(out)}</b><b class="in${inn?'':' zero'}">+${eur(inn)}</b></span>
-    </div><div class="day-body">${arr.map(txRowHTML).join('')}</div>`;
+    return `<div class="day-group">
+      <div class="day-head">
+        <span class="day-d">${d.slice(8,10)}<small>${wd(d)}</small></span>
+        <span class="day-sum"><b class="out${out?'':' zero'}">−${eur(out)}</b><b class="in${inn?'':' zero'}">+${eur(inn)}</b></span>
+      </div>
+      <div class="day-body">${arr.map(txRowHTML).join('')}</div>
+    </div>`;
   }).join('')}
 function monthGroupHTML(prefix,txs){
   if(!txs.length)return '<p class="mut" style="text-align:center;padding:1rem 0">Keine Buchungen.</p>';
@@ -533,7 +550,8 @@ function monthGroupHTML(prefix,txs){
   for(const x of txs.slice().sort((a,b)=>b.d.localeCompare(a.d))){const k=x.d.slice(0,7);if(!map.has(k))map.set(k,[]);map.get(k).push(x)}
   return [...map.entries()].map(([mo,arr])=>{
     const key='m:'+prefix+':'+mo,isClosed=closed.has(key);
-    return `<div class="month-head" data-toggle="${esc(key)}"><span>${monthName(mo)}</span><span>${arr.length} ${arr.length===1?'Buchung':'Buchungen'} ${isClosed?'▾':'▴'}</span></div>`+
+    return `<div class="month-head" data-toggle="${esc(key)}"><span>${monthName(mo)}</span>
+      <span class="grp-r"><b>${arr.length} ${arr.length===1?'Buchung':'Buchungen'}</b>${chev(!isClosed)}</span></div>`+
       (isClosed?'':`<div class="month-body">${dayGroupHTML(arr)}</div>`);
   }).join('')}
 
@@ -626,25 +644,32 @@ function renderStats(){
   }
   $('chartBox').innerHTML=chartHTML;
 
+  // Analyse: nach Überkonten gruppiert, jedes Konto mit Bewegung klappbar
   const visAccs=db.acc.filter(a=>!a.archived);
-  const blocks=visAccs.map(a=>{
-    const txs=inRange.filter(x=>{
-      if(x.t===statFlow)return x.a===a.id;
-      if(x.t==='u')return statFlow==='a'?x.a===a.id:x.to===a.id;
-      return false;
-    }).sort((x,y)=>y.d.localeCompare(x.d));
-    if(!txs.length)return '';
-    const flowSum=txs.reduce((s,x)=>s+x.c,0);
-    const key='st:'+a.id,isOpen=openKeys.has(key);
-    return `<div class="acc-item">
-      <button class="acc-head" data-toggle="${esc(key)}">
-        <div><div style="font-weight:800">${accIcon(a)} ${esc(a.n)}</div><div class="mut">${txs.length} ${statFlow==='a'?'Ausgabe':'Einnahme'}${txs.length===1?'':'n'} · <b class="${statFlow==='e'?'in':'out'}">${eur(flowSum)}</b></div></div>
-        <span style="font-weight:800;color:var(--mut)">${isOpen?'▴':'▾'}</span>
-      </button>
-      ${isOpen?`<div class="acc-body2">${monthGroupHTML('st'+a.id,txs)}</div>`:''}
-    </div>`;
+  const groupsHTML=groupNames().map(g=>{
+    const list=visAccs.filter(a=>(a.g||'Konten')===g);
+    const items=list.map(a=>{
+      const txs=inRange.filter(x=>{
+        if(x.t===statFlow)return x.a===a.id;
+        if(x.t==='u')return statFlow==='a'?x.a===a.id:x.to===a.id;
+        return false;
+      }).sort((x,y)=>y.d.localeCompare(x.d));
+      if(!txs.length)return '';
+      const flowSum=txs.reduce((s,x)=>s+x.c,0);
+      const key='st:'+a.id,isOpen=openKeys.has(key);
+      return `<div class="acc-item">
+        <button class="acc-head" data-toggle="${esc(key)}">
+          <div><div style="font-weight:800">${accIcon(a)} ${esc(a.n)}</div>
+          <div class="mut">${txs.length} ${statFlow==='a'?'Ausgabe':'Einnahme'}${txs.length===1?'':'n'} · <b class="${statFlow==='e'?'in':'out'}">${eur(flowSum)}</b></div></div>
+          ${chev(isOpen)}
+        </button>
+        ${isOpen?`<div class="acc-body2">${monthGroupHTML('st'+a.id,txs)}</div>`:''}
+      </div>`;
+    }).join('');
+    if(!items)return '';
+    return `<h2>${esc(g)}</h2>${items}`;
   }).join('');
-  $('statAccs').innerHTML=blocks||'<p class="mut" style="text-align:center;padding:1rem 0">Keine Konten mit Bewegung im Zeitraum.</p>';
+  $('statAccs').innerHTML=groupsHTML||'<p class="mut" style="text-align:center;padding:1rem 0">Keine Konten mit Bewegung im Zeitraum.</p>';
 }
 
 /* ---------- Popup: Konto ---------- */
@@ -655,7 +680,8 @@ function accEditorHTML(){
     <div class="bud-top" style="margin-bottom:.7rem"><b>${accIcon(acc)} ${esc(acc.n)}</b><button data-act="closesheet">×</button></div>
     <div class="mut" style="margin-bottom:.7rem">Kontostand <b class="${balance(acc.id)<0?'out':''}">${eur(balance(acc.id))}</b></div>
     <label class="fld"><span>Kontoname</span><input id="editAccName" value="${esc(acc.n)}"></label>
-    <label class="fld"><span>Überkonto / Gruppe</span><input id="editAccGroup" list="glist" value="${esc(acc.g||'Konten')}"></label>
+    <label class="fld"><span>Überkonto / Gruppe</span><select id="editAccGroup">${groupSelectHTML(acc.g)}</select></label>
+    <label class="fld" id="editAccGroupNewWrap" hidden><span>Neue Gruppe</span><input id="editAccGroupNew" placeholder="Name der neuen Gruppe"></label>
     <label class="fld"><span>Anfangsbestand (€)</span><input id="editAccStart" inputmode="decimal" value="${acc.anfang?(acc.anfang/100).toFixed(2).replace('.',','):''}" placeholder="0,00"></label>
     <button class="main" data-act="saveacc">Speichern</button>
     <div class="row" style="margin-top:.6rem">
@@ -689,15 +715,15 @@ function txEditHTML(){
   return `
     <div class="bud-top" style="margin-bottom:.6rem"><b>✏️ Buchung bearbeiten</b><button data-act="closesheet">×</button></div>
     <div class="row">
-      <label class="fld" style="flex:1;margin-bottom:0"><span>Art</span>
+      <label class="fld" style="flex:1 1 0;margin-bottom:0"><span>Art</span>
         <select id="et-typ">${opts([['a','Ausgabe'],['e','Einnahme'],['u','Umbuchung']],t)}</select></label>
-      <label class="fld" style="flex:1;margin-bottom:0"><span>Betrag (€)</span>
+      <label class="fld" style="flex:1 1 0;margin-bottom:0"><span>Betrag (€)</span>
         <input id="et-amt" inputmode="decimal" value="${(x.c/100).toFixed(2).replace('.',',')}" style="font-weight:800"></label>
     </div>
     <label class="fld" id="et-catwrap" ${t==='u'?'hidden':''}><span>Kategorie</span><select id="et-cat">${t==='u'?'':opts(cats.map(c=>[c,c]),x.k)}</select></label>
     <div class="row">
-      <label class="fld" style="flex:1;margin-bottom:0"><span>Konto</span><select id="et-acc">${accOpts(x.a)}</select></label>
-      <label class="fld" id="et-towrap" style="flex:1;margin-bottom:0" ${t==='u'?'':'hidden'}><span>Zielkonto</span><select id="et-to">${accOpts(x.to||'')}</select></label>
+      <label class="fld" style="flex:1 1 0;margin-bottom:0"><span>Konto</span><select id="et-acc">${accOpts(x.a)}</select></label>
+      <label class="fld" id="et-towrap" style="flex:1 1 0;margin-bottom:0" ${t==='u'?'':'hidden'}><span>Zielkonto</span><select id="et-to">${accOpts(x.to||'')}</select></label>
     </div>
     <label class="fld"><span>Datum</span><input type="date" id="et-date" value="${x.d}"></label>
     <label class="fld"><span>Notiz</span><input id="et-note" value="${esc(x.n||'')}" placeholder="Notiz"></label>
@@ -735,7 +761,10 @@ function render(){
   const pct=inc>0?Math.min(100,out/inc*100):0;
   const isCur=m===cur;
 
-  $('glist').innerHTML=groupNames().map(g=>`<option value="${esc(g)}">`).join('');
+  const agSel=$('ag'),agCur=agSel.value;
+  agSel.innerHTML=groupSelectHTML(agCur==='__new'?null:agCur);
+  if(agCur==='__new')agSel.value='__new';
+  $('agNewWrap').hidden=agSel.value!=='__new';
 
   $('head').innerHTML=`<div class="hero ${avail<0?'neg':''}" data-act="availinfo" role="button" tabindex="0">
     <div class="hero-label">${isCur?'Verfügbar bis Monatsende':'Saldo des Monats'} <i class="info-i">i</i></div>
@@ -764,12 +793,12 @@ function render(){
           <span class="acc-left"><span class="ico">${accIcon(a)}</span>
             <span class="li-text"><span class="li-title">${esc(a.n)}</span>
             <span class="mut">Anfangsbestand ${eur(a.anfang||0)}${isIncluded(a)?'':' · nicht im Gesamtvermögen'}</span></span></span>
-          <span style="display:flex;align-items:center;gap:.45rem"><b class="amt ${bal<0?'out':bal>0?'in':''}">${eur(bal)}</b><span class="mut">${isOpen?'▴':'▾'}</span></span>
+          <span style="display:flex;align-items:center;gap:.45rem"><b class="amt ${bal<0?'out':bal>0?'in':''}">${eur(bal)}</b>${chev(isOpen)}</span>
         </button>
         ${isOpen?`<div class="acc-body">${dayGroupHTML(txs)}</div>`:''}
       </div>`;
     }).join('');
-    return `<h2 class="grp-h" data-toggle="${esc(key)}"><span>${esc(g)}</span><span class="mut">${eur(gp+gn)} ${isClosed?'▾':'▴'}</span></h2>`+
+    return `<h2 class="grp-h" data-toggle="${esc(key)}"><span>${esc(g)}</span><span class="grp-r"><b class="mut">${eur(gp+gn)}</b>${chev(!isClosed)}</span></h2>`+
       (isClosed?'':`<div class="card acccard">
         <div class="gsum"><span>Vermögen <b class="in">${eur(gp)}</b></span><span>Schulden <b class="out">${eur(Math.abs(gn))}</b></span></div>
         ${rows}</div>`);
@@ -802,7 +831,7 @@ function render(){
     $('allList').innerHTML=`<div class="card group-card">${monthGroupHTML('all',all)}</div>`;
   }
 
-  // Konten-Tab mit klappbaren Überkonten + Schulden/Vermögen
+  // Konten-Tab
   const active=db.acc.filter(a=>!a.archived),arch=db.acc.filter(a=>a.archived);
   const incList=active.filter(isIncluded);
   const[ap,an]=splitPN(incList);
@@ -831,7 +860,7 @@ function render(){
           <span class="eye-track"><span class="eye-thumb">${incA?'👁️':'🙈'}</span></span>
         </label>
       </div>`}).join('');
-    return `<h2 class="grp-h" data-toggle="${esc(key)}"><span>${esc(g)}</span><span class="mut">${eur(gp+gn)} ${isClosed?'▾':'▴'}</span></h2>`+
+    return `<h2 class="grp-h" data-toggle="${esc(key)}"><span>${esc(g)}</span><span class="grp-r"><b class="mut">${eur(gp+gn)}</b>${chev(!isClosed)}</span></h2>`+
       (isClosed?'':`<div class="card acccard">
         <div class="gsum"><span>Vermögen <b class="in">${eur(gp)}</b></span><span>Schulden <b class="out">${eur(Math.abs(gn))}</b></span></div>
         ${rows}</div>`);
@@ -849,7 +878,7 @@ function render(){
     </div>`}).join('')+`</div>`:'';
   $('accs').innerHTML=groups+archHTML||'<p class="mut" style="text-align:center;padding:1rem 0">Keine Konten vorhanden.</p>';
 
-  // Budgets (anklickbar)
+  // Budgets
   $('budgets').innerHTML=['*',...tops('a')].map(c=>{
     const spent=c==='*'?out:sum(m,'a',c),b=db.bud[c]||0,n=c==='*'?'Gesamtbudget':c,pct2=b?Math.round(spent/b*100):0;
     return `<div class="card" style="padding:.75rem .95rem;margin-bottom:.55rem">
@@ -905,7 +934,7 @@ function closeSheet(){$('sheet').hidden=true;editAccId=null;editTxId=null}
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 
 async function backup(){
-  const t=ymd(new Date()),file=new File([JSON.stringify({...db,bak:t})],`haushaltsbuch-${t}.json`,{type:'application/json'});
+  const t=ymd(new Date()),file=new File([JSON.stringify({...db,bak:t},null,1)],`haushaltsbuch-${t}.json`,{type:'application/json'});
   try{if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()}
     db.bak=t;save();render()}catch{}
@@ -933,12 +962,18 @@ const act={backup,closesheet:closeSheet,
   cancel(){reset();tab(0)},
   addgoal(){const c=cents($('gt').value),n=$('gn').value.trim();if(n&&c>0){db.goals.push({n,c,acc:$('ga').value});$('gn').value=$('gt').value='';save();render()}},
   addacc(){const n=$('an').value.trim();if(!n)return;
-    const c=cents($('as').value)||0,g=($('ag').value||'').trim()||'Konten';
+    const c=cents($('as').value)||0;
+    let g=agSel.value;if(g==='__new')g=($('agNew').value||'').trim()||'Konten';
     db.acc.push({id:uid(),n,anfang:isNaN(c)?0:c,g,excl:false,archived:false});
-    $('an').value='';$('as').value='';$('ag').value='';save();render()},
+    $('an').value='';$('as').value='';$('agNew').value='';
+    $('ag').value='Konten';$('agNewWrap').hidden=true;
+    save();render()},
   saveacc(){const acc=db.acc.find(a=>a.id===editAccId);if(!acc)return;
     const n=($('editAccName')?.value||'').trim();if(!n)return;
-    acc.n=n;acc.g=($('editAccGroup')?.value||'').trim()||acc.g||'Konten';
+    acc.n=n;
+    let g=$('editAccGroup')?.value||acc.g||'Konten';
+    if(g==='__new')g=($('editAccGroupNew')?.value||'').trim()||acc.g||'Konten';
+    acc.g=g;
     const st=cents($('editAccStart')?.value);acc.anfang=isNaN(st)?0:st;
     save();closeSheet();render()},
   closeacc(){closeSheet()},
@@ -1027,6 +1062,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='et-typ'){refreshTxSheetType();return}
+  if(el.id==='ag'){$('agNewWrap').hidden=el.value!=='__new';return}
+  if(el.id==='editAccGroup'){$('editAccGroupNewWrap').hidden=el.value!=='__new';return}
   if(el.dataset.bud!==undefined){const v=cents(el.value);if(v>0)db.bud[el.dataset.bud]=v;else delete db.bud[el.dataset.bud];save();render();return}
   if(el.dataset.eye!==undefined){const acc=db.acc.find(a=>a.id===el.dataset.eye);if(acc){acc.excl=!el.checked;save();render()}return}
   if(el.dataset.addacc!==undefined){const acc=db.acc.find(a=>a.id===el.dataset.addacc);if(acc){acc.excl=!el.checked;save();render()}return}
