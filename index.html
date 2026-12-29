@@ -741,7 +741,7 @@ function renderStats(){
       return `<div class="acc-item">
         <button class="acc-head" data-toggle="${esc(key)}" aria-expanded="${isOpen}">
           <span class="acc-head-l">
-            <span class="li-title">${accIcon(a)} ${esc(a.n)}</span>
+            <span class="li-title">${esc(a.n)}</span>
             <span class="mut">${txs.length} ${statFlow==='a'?'Ausgabe':'Einnahme'}${txs.length===1?'':'n'} · <b class="${statFlow==='e'?'in':'out'}">${eur(flowSum)}</b></span>
           </span>
           ${chev(isOpen)}
@@ -760,7 +760,7 @@ function accEditorHTML(){
   const acc=db.acc.find(a=>a.id===editAccId);if(!acc)return '';
   const txs=db.tx.filter(x=>x.a===acc.id||x.to===acc.id).sort((a,b)=>b.d.localeCompare(a.d));
   return `
-    <div class="sheet-head"><b>${accIcon(acc)} ${esc(acc.n)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
+    <div class="sheet-head"><b>${esc(acc.n)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
     <div class="mut" style="margin:-.3rem 0 .85rem">Kontostand <b class="${balance(acc.id)<0?'out':''}">${eur(balance(acc.id))}</b></div>
     <label class="fld"><span>Kontoname</span><input id="editAccName" value="${esc(acc.n)}"></label>
     <label class="fld"><span>Überkonto / Gruppe</span><select id="editAccGroup">${groupSelectHTML(acc.g)}</select></label>
@@ -874,7 +874,7 @@ function render(){
       const txs=db.tx.filter(x=>x.a===a.id||x.to===a.id).sort((p,q)=>q.d.localeCompare(p.d));
       return `<div class="acc-block">
         <button class="acc-open" data-toggle="${esc(k)}" aria-expanded="${isOpen}">
-          <span class="acc-left"><span class="ico">${accIcon(a)}</span>
+          <span class="acc-left">
             <span class="li-text"><span class="li-title">${esc(a.n)}</span>
             <span class="mut">Anfangsbestand ${eur(a.anfang||0)}${isIncluded(a)?'':' · nicht im Vermögen'}</span></span></span>
           <span class="acc-right"><b class="amt ${bal<0?'out':bal>0?'in':''}">${eur(bal)}</b>${chev(isOpen)}</span>
@@ -943,7 +943,7 @@ function render(){
       const bal=balance(a.id),incA=isIncluded(a);
       return `<div class="acc-row">
         <div class="acc-open ${incA?'':'muted-acc'}" data-edit-acc="${esc(a.id)}">
-          <div class="acc-left"><span class="ico">${accIcon(a)}</span>
+          <div class="acc-left">
             <div class="li-text"><div class="li-title">${esc(a.n)}</div>
             <div class="mut">${incA?'Im Gesamtvermögen':'Nicht im Gesamtvermögen'} · Tippen für Optionen</div></div>
           </div>
@@ -966,7 +966,7 @@ function render(){
     const bal=balance(a.id);
     return `<div class="acc-row">
       <div class="acc-open muted-acc" data-edit-acc="${esc(a.id)}">
-        <div class="acc-left"><span class="ico">${accIcon(a)}</span>
+        <div class="acc-left">
           <div class="li-text"><div class="li-title">${esc(a.n)}</div>
           <div class="mut">Archiviert · ${eur(bal)} · Buchungen bleiben erhalten</div></div>
         </div>
