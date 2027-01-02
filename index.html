@@ -273,6 +273,19 @@ input,select,textarea{font-size:16px!important}
 #toast.ok svg{stroke:var(--in)}#toast.ok circle{stroke-dasharray:57 0}#toast.ok path{stroke-dashoffset:0}
 #toast.err svg{stroke:var(--out)}
 @keyframes spin{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 25% 25%,rgba(120,110,255,.24),transparent 70%),radial-gradient(35% 35% at 75% 35%,rgba(40,200,200,.15),transparent 70%),radial-gradient(45% 40% at 50% 75%,rgba(200,90,220,.14),transparent 70%);animation:shimmer 16s ease-in-out infinite alternate}
+@keyframes shimmer{to{transform:translate3d(7%,-5%,0) rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
+[data-statcat]{cursor:pointer}
+#cat,#acc,#to,#et-cat,#et-acc,#et-to{pointer-events:none}
+#picker{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;background:rgba(0,0,0,.45)}
+#picker .pk{width:100%;max-height:65vh;display:flex;flex-direction:column;background:var(--card);border-radius:18px 18px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
+#picker .pkh{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;font-weight:800;border-bottom:1px solid var(--line)}
+#picker .pkh button{border:0;background:none;color:inherit;font-size:1.5rem;padding:.2rem .6rem}
+#picker .pkg{display:grid;grid-template-columns:repeat(3,1fr);overflow-y:auto;overscroll-behavior:contain}
+#picker .pkg button{min-height:4rem;padding:.5rem .3rem;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font:600 .9rem/1.3 inherit;overflow-wrap:anywhere;hyphens:auto}
+#picker .pkg button.sel{background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
@@ -292,12 +305,11 @@ input,select,textarea{font-size:16px!important}
 <!-- TAB 0: ÜBERSICHT -->
 <section id="s0" class="on">
   <div id="cloud" class="mut" role="status"></div>
-  <details id="legend" class="mut"><summary>ⓘ Was bedeutet was?</summary><div id="legendBox"></div></details>
+  
   <div id="head"></div>
   <button id="ksdue" class="btn block" data-act="kasse" hidden>🧾 Monatlicher Kassensturz fällig</button>
   <div id="quick" class="chips"></div>
-  <button class="btn ghost block" id="foldbtn" data-act="foldall" style="margin-bottom:.6rem"></button>
-  <div id="ovAccs"></div>
+  
   <h2><span class="hic">🧾</span><span id="ovHT">Buchungen</span></h2>
   <div id="ovList" class="card list"></div>
 </section>
@@ -401,7 +413,7 @@ input,select,textarea{font-size:16px!important}
         <select id="typ"><option value="a">Ausgabe</option><option value="e">Einnahme</option><option value="u">Umbuchung</option></select>
       </label>
       <label class="fld" style="flex:1;margin-bottom:0"><span>Betrag (€)</span>
-        <input id="amt" inputmode="decimal" placeholder="0,00" style="font-weight:800">
+        <input id="amt" inputmode="numeric" placeholder="0,00" style="font-weight:800">
       </label>
     </div>
     <label class="fld" id="catWrap"><span>Kategorie</span><select id="cat" aria-label="Kategorie"></select></label>
@@ -412,7 +424,10 @@ input,select,textarea{font-size:16px!important}
     <label class="fld"><span>Datum</span><input type="date" id="date"></label>
     <label class="fld"><span>Notiz</span><input id="note" placeholder="z. B. Rewe, Miete"></label>
     <label class="fld" id="replabel"><span>Wiederholung</span><select id="rep"><option value="">Keine</option><option value="w">Wöchentlich</option><option value="2w">Alle 2 Wochen</option><option value="m">Monatlich</option></select></label>
-    <button class="btn primary block" data-act="save">Speichern</button>
+    <label class="check" id="rlwrap" hidden><input type="checkbox" id="rl"><span>Rücklage (zählt als Ausgabe der Kategorie)</span></label>
+<label class="check" id="prwrap"><input type="checkbox" id="pr"><span>Aus Rücklage bezahlt (nicht in der Analyse)</span></label>
+<div id="pv" class="mut" style="margin-bottom:.6rem"></div>
+<button class="btn primary block" data-act="save">Speichern</button>
     <div class="row" id="editbtns" style="margin-top:.6rem;margin-bottom:0" hidden>
       <button class="btn danger wide" data-act="del">Löschen</button>
       <button class="btn wide" data-act="cancel">Abbrechen</button>
@@ -525,7 +540,7 @@ function spielSum(m,skip){return db.tx.reduce((s,x)=>s+(x.id!==skip&&x.d.startsW
 function spielOk(x){if(!isSpiel(x))return true;const t=spielSum(x.d.slice(0,7),x.id)+x.c;
   return t<=db.spiel.c||confirm(`Spielgeld-Limit überschritten: ${eur(t)} von ${eur(db.spiel.c)}. Wirklich buchen?`)}
 function norm(d){
-  migrate(d);delete d.spiel;delete d.bud?.['*'];
+  migrate(d);rlSetup(d);delete d.spiel;delete d.bud?.['*'];
   d.res??=[];d.goals??=[];d.rec??=[];d.bud??={};d.liquid??=[];d.caticon??={};
   for(const a of d.acc){
     a.anfang=+a.anfang||0;
@@ -573,13 +588,34 @@ function step(d,r){if(r.iv!=='w'&&r.iv!=='2w')return nextMonth(d,r.day);
 function times(r,m){let n=0;for(let d=r.next;d.slice(0,7)<=m;d=step(d,r))if(d.startsWith(m))n++;return n}
 const perMonth=r=>r.iv==='w'?52/12:r.iv==='2w'?26/12:1;
 const nice=t=>{t=String(t||'').trim().replace(/\s+/g,' ');return t.charAt(0).toUpperCase()+t.slice(1)};
+function isExp(x){return x.t==='a'&&!x.pr||x.t==='u'&&!!x.rl}
+function isT(x,t){return t==='a'?isExp(x):x.t===t}
+function recExp(m){return db.rec.filter(isExp).reduce((s,r)=>s+r.c*times(r,m),0)}
+function eff(x,id){return !x?0:(x.a===id?(x.t==='e'||x.t==='k'?x.c:-x.c):0)+(x.t==='u'&&x.to===id?x.c:0)}
+function rlSetup(d){if(d.mig2)return;
+  const r=d.acc.find(a=>!a.archived&&/rücklagen/i.test(a.n)),c=d.acc.find(a=>!a.archived&&/c24/i.test(a.n)&&!/rücklage/i.test(a.n));
+  if(r&&c&&d.rec.some(x=>x.t==='a'&&x.a===r.id)){d.rec=d.rec.filter(x=>!(x.t==='u'&&x.to===r.id));
+    for(const x of d.rec)if(x.t==='a'&&x.a===r.id)Object.assign(x,{t:'u',a:c.id,to:r.id,rl:1})}
+  d.mig2=1}
+function readForm(p){const g=i=>$(p+i),t=g('typ').value,rl=t==='u'&&g('rl').checked;
+  return{t,c:cents(g('amt').value)||0,d:g('date').value,a:g('acc').value,to:t==='u'?g('to').value:'',k:t!=='u'||rl?g('cat').value:'',rl:rl?1:0,pr:t==='a'&&g('pr').checked?1:0}}
+function preview(p){const el=$(p+'pv');if(!el)return;const x=readForm(p),old=p?db.tx.find(t=>t.id===editTxId):null;
+  const line=id=>id&&db.acc.some(a=>a.id===id)?`<div>${esc(accName(id))}: ${eur(balance(id))} → <b>${eur(balance(id)-eff(old,id)+eff(x,id))}</b></div>`:'';
+  let h=x.c?line(x.a)+line(x.to):'';
+  if(x.c&&x.d&&isExp(x)&&x.k){const top=x.k.split(' / ')[0],m=x.d.slice(0,7),b=db.bud[top];
+    const spent=sum(m,'a',top)-(old&&isExp(old)&&old.d.startsWith(m)&&old.k.split(' / ')[0]===top?old.c:0)+x.c;
+    h+=`<div>${esc(top)}: <b>${eur(spent)}</b>${b?` · <span class="${spent>b?'out':'in'}">${spent>b?eur(spent-b)+' über Budget':'noch '+eur(b-spent)}</span> von ${eur(b)}`:''}</div>`}
+  el.innerHTML=h}
+function useLast(){const L=db.last||{},t=$('typ').value;
+  const set=(id,v)=>{if(v&&[...$(id).options].some(o=>o.value===v))$(id).value=v};
+  set('acc',L.acc);set('to',L.to);set('cat',L['k'+(t==='u'?'a':t)]||(t==='u'?'Fixkosten':''));preview('')}
 function catchUp(){const t=ymd(new Date());for(const r of db.rec)while(r.next<=t){const{next,day,iv,...x}=r;db.tx.push({...x,id:uid(),d:next});r.next=step(next,r)}save()}
-const sum=(p,t,k)=>db.tx.reduce((s,x)=>s+(x.t===t&&x.d.startsWith(p)&&(!k||x.k===k||x.k.startsWith(k+' / '))?x.c:0),0);
+const sum=(p,t,k)=>db.tx.reduce((s,x)=>s+(isT(x,t)&&x.d.startsWith(p)&&(!k||x.k===k||x.k.startsWith(k+' / '))?x.c:0),0);
 const balance=id=>{const a=db.acc.find(x=>x.id===id)||{anfang:0};
   return (a.anfang||0)+db.tx.reduce((s,x)=>s+(x.a===id?(x.t==='e'||x.t==='k'?x.c:-x.c):0)+(x.t==='u'&&x.to===id?x.c:0),0)};
 const accName=id=>db.acc.find(a=>a.id===id)?.n||(db.weg?.[id]?db.weg[id]+' (gelöscht)':'–');
 const isIncluded=a=>!a.excl;
-const accOpts=(sel,keep)=>opts([...(keep&&db.weg?.[sel]?[{id:sel,n:db.weg[sel]+' (gelöscht)'}]:[]),...db.acc.filter(a=>!a.archived),...db.acc.filter(a=>a.archived)].map(a=>[a.id,a.n+(a.archived?' (Archiv)':'')]),sel);
+const accOpts=(sel,keep)=>opts([...(keep&&db.weg?.[sel]?[{id:sel,n:db.weg[sel]+' (gelöscht)'}]:[]),...db.acc.filter(a=>a.id===sel||!a.archived&&(!a.hide||balance(a.id)!==0))].map(a=>[a.id,a.n+(a.archived?' (Archiv)':'')]),sel);
 const meter=(v,max,bad)=>`<div class="bar"><i class="${bad?'over':''}" style="width:${Math.max(0,Math.min(100,v/max*100||0))}%"></i></div>`;
 const tops=t=>[...new Set(db.cats[t].map(c=>c.split(' / ')[0]))];
 const recOpen=(m,t)=>db.rec.filter(r=>r.t===t).reduce((s,r)=>s+r.c*times(r,m),0);
@@ -593,8 +629,8 @@ const groupSelectHTML=sel=>{const cur=sel||'Konten';const list=[...new Set([...g
   return opts([...list.map(g=>[g,g]),['__new','＋ Neue Gruppe…']],list.includes(cur)?cur:'Konten')};
 
 function formLists(){const t=$('typ').value;
-  $('catWrap').hidden=t==='u';$('toWrap').hidden=t!=='u';
-  if(t!=='u')$('cat').innerHTML=opts(db.cats[t].map(c=>[c,c]),$('cat').value);
+  $('catWrap').hidden=t==='u'&&!$('rl').checked;$('toWrap').hidden=t!=='u';$('rlwrap').hidden=t!=='u';$('prwrap').hidden=t!=='a';
+  $('cat').innerHTML=opts(db.cats[t==='u'?'a':t].map(c=>[c,c]),$('cat').value);
   for(const i of['acc','to','csvacc'])$(i).innerHTML=accOpts($(i).value);
   $('ga').innerHTML=accOpts($('ga').value);
   $('fAcc').innerHTML=opts([['','Alle Konten'],...db.acc.map(a=>[a.id,a.n+(a.archived?' (Archiv)':'')])],$('fAcc').value);
@@ -602,12 +638,12 @@ function formLists(){const t=$('typ').value;
 
 /* ---------- Bausteine ---------- */
 function txRowHTML(x){
-  const cat=x.t==='u'?'Umbuchung':x.t==='k'?'Kontokorrektur':(x.k||'–');
+  const cat=x.rl?'Rücklage':x.t==='u'?'Umbuchung':x.t==='k'?'Kontokorrektur':(x.k||'–');
   const note=x.t==='k'?'Kontostand angepasst':nice(x.n)||(x.t==='u'?'Übertrag':'');
   const acc=x.t==='u'?accName(x.a)+' → '+accName(x.to):accName(x.a);
   return `<div class="txrow" data-edit="${esc(x.id)}">
     <div class="txc1"><span class="em">${iconFor(x.k,x.t)}</span><span>${esc(cat)}</span></div>
-    <div class="txc2"><div class="txn">${esc(note||'—')}</div>${acc?`<div class="txk">${esc(acc)}</div>`:''}</div>
+    <div class="txc2"><div class="txn">${esc(note||'—')}</div>${acc?`<div class="txk">${esc(acc)}${x.pr?' · aus Rücklage':''}</div>`:''}</div>
     <div class="txc3 ${x.t==='e'?'in':x.t==='a'?'out':''}">${x.t==='a'?'−':x.t==='e'?'+':''}${eur(x.c)}</div>
   </div>`;
 }
@@ -616,7 +652,7 @@ function dayGroupHTML(txs){
   const map=new Map();
   for(const x of txs.slice().sort((a,b)=>b.d.localeCompare(a.d))){if(!map.has(x.d))map.set(x.d,[]);map.get(x.d).push(x)}
   return [...map.entries()].map(([d,arr])=>{
-    const out=arr.filter(x=>x.t==='a').reduce((s,x)=>s+x.c,0);
+    const out=arr.filter(isExp).reduce((s,x)=>s+x.c,0);
     const inn=arr.filter(x=>x.t==='e').reduce((s,x)=>s+x.c,0);
     return `<div class="day-group">
       <div class="day-head">
@@ -679,7 +715,7 @@ function getRangeBounds(){
 function renderStats(){
   const[from,to]=getRangeBounds();
   const inRange=db.tx.filter(x=>x.d>=from&&x.d<=to);
-  const flowTx=inRange.filter(x=>x.t===statFlow);
+  const flowTx=inRange.filter(x=>isT(x,statFlow));
   const cats=tops(statFlow).map(c=>[c,flowTx.filter(x=>x.k===c||x.k.startsWith(c+' / ')).reduce((s,x)=>s+x.c,0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
   const total=cats.reduce((s,x)=>s+x[1],0);
   const col=statFlow==='e'?'var(--in)':'var(--out)';
@@ -699,7 +735,7 @@ function renderStats(){
       <div class="legend">${cats.map(([c,v],i)=>`<span><i style="background:${COLORS[i%COLORS.length]}"></i>${esc(c)} (${Math.round(v/total*100)}%)</span>`).join('')}</div></div></div>`;
   }else if(statChart==='bar'){
     const max=Math.max(...cats.map(x=>x[1]));
-    chartHTML=`<div class="chart-in">`+cats.map(([c,v],i)=>`<div style="margin-bottom:.65rem"><div class="bud-top"><span style="font-weight:700">${iconFor(c,statFlow)} ${esc(c)}</span><span><b>${eur(v)}</b> <span class="mut">${Math.round(v/total*100)}%</span></span></div><div class="bar"><i style="width:${v/max*100}%;background:${COLORS[i%COLORS.length]};animation-delay:${i*50}ms"></i></div></div>`).join('')+`</div>`;
+    chartHTML=`<div class="chart-in">`+cats.map(([c,v],i)=>`<div data-statcat="${esc(c)}" role="button" style="margin-bottom:.65rem"><div class="bud-top"><span style="font-weight:700">${iconFor(c,statFlow)} ${esc(c)}</span><span><b>${eur(v)}</b> <span class="mut">${Math.round(v/total*100)}%</span></span></div><div class="bar"><i style="width:${v/max*100}%;background:${COLORS[i%COLORS.length]};animation-delay:${i*50}ms"></i></div></div>`).join('')+`</div>`;
   }else{
     const {pts,label,mode}=lineData(flowTx,from,to);
     if(!pts.length){
@@ -726,43 +762,24 @@ function renderStats(){
   }
   $('chartBox').innerHTML=chartHTML;
 
-  const visAccs=db.acc.filter(a=>!a.archived);
-  const groupsHTML=groupNames().map(g=>{
-    const list=visAccs.filter(a=>(a.g||'Konten')===g);
-    const items=list.map(a=>{
-      const txs=inRange.filter(x=>{
-        if(x.t===statFlow)return x.a===a.id;
-        if(x.t==='u')return statFlow==='a'?x.a===a.id:x.to===a.id;
-        return false;
-      }).sort((x,y)=>y.d.localeCompare(x.d));
-      if(!txs.length)return '';
-      const flowSum=txs.reduce((s,x)=>s+x.c,0);
-      const key='st:'+a.id,isOpen=openKeys.has(key);
-      return `<div class="acc-item">
-        <button class="acc-head" data-toggle="${esc(key)}" aria-expanded="${isOpen}">
-          <span class="acc-head-l">
-            <span class="li-title">${esc(a.n)}</span>
-            <span class="mut">${txs.length} ${statFlow==='a'?'Ausgabe':'Einnahme'}${txs.length===1?'':'n'} · <b class="${statFlow==='e'?'in':'out'}">${eur(flowSum)}</b></span>
-          </span>
-          ${chev(isOpen)}
-        </button>
-        ${isOpen?`<div class="acc-body2">${monthGroupHTML('st'+a.id,txs)}</div>`:''}
-      </div>`;
-    }).join('');
-    if(!items)return '';
-    return `<div class="sub-h">${esc(g)}</div>${items}`;
-  }).join('');
-  $('statAccs').innerHTML=groupsHTML||'<p class="empty">Keine Konten mit Bewegung im Zeitraum.</p>';
+  $('statAccs').innerHTML=db.acc.filter(a=>!a.archived).map(a=>{
+    const txs=inRange.filter(x=>x.a===a.id||x.to===a.id).sort((x,y)=>y.d.localeCompare(x.d));
+    if(!txs.length)return'';
+    const i=txs.reduce((t,x)=>t+(x.a===a.id&&x.t==='e'?x.c:0),0),o=txs.reduce((t,x)=>t+(x.a===a.id&&isExp(x)?x.c:0),0);
+    const saldo=balance(a.id)-db.tx.reduce((t,x)=>t+(x.d>to?eff(x,a.id):0),0),key='st:'+a.id,open=openKeys.has(key);
+    return `<div class="acc-item"><button class="acc-head" data-toggle="${esc(key)}" aria-expanded="${open}"><span class="acc-head-l"><span class="li-title">${esc(a.n)}</span>
+      <span class="mut"><span class="in">+${eur(i)}</span> · <span class="out">−${eur(o)}</span> · P&amp;L <b class="${i<o?'out':'in'}">${eur(i-o)}</b></span>
+      <span class="mut">Saldo Ende Zeitraum: <b>${eur(saldo)}</b></span></span>${chev(open)}</button>${open?`<div class="acc-body2">${monthGroupHTML('st'+a.id,txs)}</div>`:''}</div>`}).join('')||'<p class="empty">Keine Bewegungen.</p>';
 }
 
-/* ---------- Popup: Konto ---------- */
 function accEditorHTML(){
   const acc=db.acc.find(a=>a.id===editAccId);if(!acc)return '';
   const txs=db.tx.filter(x=>x.a===acc.id||x.to===acc.id).sort((a,b)=>b.d.localeCompare(a.d));
   return `
     <div class="sheet-head"><b>${esc(acc.n)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
     <div class="mut" style="margin:-.3rem 0 .85rem">Kontostand <b class="${balance(acc.id)<0?'out':''}">${eur(balance(acc.id))}</b></div>
-    <label class="fld"><span>Kontoname</span><input id="editAccName" value="${esc(acc.n)}"></label>
+    <details class="card"><summary>⚙️ Konto bearbeiten</summary>
+<label class="fld"><span>Kontoname</span><input id="editAccName" value="${esc(acc.n)}"></label>
     <label class="fld"><span>Überkonto / Gruppe</span><select id="editAccGroup">${groupSelectHTML(acc.g)}</select></label>
     <label class="fld" id="editAccGroupNewWrap" hidden><span>Neue Gruppe</span><input id="editAccGroupNew" placeholder="Name der neuen Gruppe"></label>
     <label class="fld"><span>Anfangsbestand (€)</span><input id="editAccStart" inputmode="decimal" value="${acc.anfang?(acc.anfang/100).toFixed(2).replace('.',','):''}" placeholder="0,00"></label>
@@ -777,13 +794,9 @@ function accEditorHTML(){
     </div>
     ${balance(acc.id)?`<label class="fld"><span>Beim Löschen: Restbetrag verrechnen mit</span><select id="delto"><option value="">Bitte wählen</option>${opts(db.acc.filter(a=>a.id!==acc.id).map(a=>[a.id,a.n]))}</select></label>`:''}
     <label class="check"><input type="checkbox" data-addacc="${esc(acc.id)}" ${isIncluded(acc)?'checked':''}><span>Im Gesamtvermögen berücksichtigen</span></label>
-    <div class="sheet-sub">Buchungen (${txs.length})</div>
-    <div>${txs.slice(0,20).map(x=>
-      `<div class="txrow" data-edit="${esc(x.id)}">
-        <div class="txc1"><span class="em">${iconFor(x.k,x.t)}</span><span>${esc(x.t==='u'?'Umbuchung':x.t==='k'?'Kontokorrektur':(x.k||'–'))}</span></div>
-        <div class="txc2"><div class="txn">${esc(x.t==='u'?accName(x.a)+' → '+accName(x.to):(x.n||'—'))}</div><div class="txk">${de(x.d)}</div></div>
-        <div class="txc3 ${x.t==='e'?'in':x.t==='a'?'out':''}">${x.t==='a'?'−':x.t==='e'?'+':''}${eur(x.c)}</div>
-      </div>`).join('')||'<p class="empty">Keine Buchungen.</p>'}</div>`;
+    </details>
+<div class="sheet-sub">Buchungen (${txs.length})</div>
+<div>${txs.length?monthGroupHTML('ed'+acc.id,txs):'<p class="empty">Keine Buchungen.</p>'}</div>`;
 }
 function openAccEditor(id){editAccId=id;editTxId=null;openSheet(accEditorHTML())}
 function refreshAccSheet(){if(!$('sheet').hidden&&editAccId)$('sheetBox').innerHTML=accEditorHTML()}
@@ -800,14 +813,17 @@ function txEditHTML(){
       <label class="fld" style="flex:1 1 0;margin-bottom:0"><span>Art</span>
         <select id="et-typ">${opts([['a','Ausgabe'],['e','Einnahme'],['u','Umbuchung']],t)}</select></label>
       <label class="fld" style="flex:1 1 0;margin-bottom:0"><span>Betrag (€)</span>
-        <input id="et-amt" inputmode="decimal" value="${(x.c/100).toFixed(2).replace('.',',')}" style="font-weight:800"></label>
+        <input id="et-amt" inputmode="numeric" value="${(x.c/100).toFixed(2).replace('.',',')}" style="font-weight:800"></label>
     </div>
     <label class="fld" id="et-catwrap" ${t==='u'?'hidden':''}><span>Kategorie</span><select id="et-cat">${t==='u'?'':opts(cats.map(c=>[c,c]),x.k)}</select></label>
     <div class="row">
       <label class="fld" style="flex:1 1 0;margin-bottom:0"><span>Konto</span><select id="et-acc">${accOpts(x.a,1)}</select></label>
       <label class="fld" id="et-towrap" style="flex:1 1 0;margin-bottom:0" ${t==='u'?'':'hidden'}><span>Zielkonto</span><select id="et-to">${accOpts(x.to||'',1)}</select></label>
     </div>
-    <label class="fld"><span>Datum</span><input type="date" id="et-date" value="${x.d}"></label>
+    <label class="check" id="et-rlwrap" hidden><input type="checkbox" id="et-rl" ${x.rl?'checked':''}><span>Rücklage (zählt als Ausgabe der Kategorie)</span></label>
+<label class="check" id="et-prwrap"><input type="checkbox" id="et-pr" ${x.pr?'checked':''}><span>Aus Rücklage bezahlt (nicht in der Analyse)</span></label>
+<div id="et-pv" class="mut" style="margin-bottom:.6rem"></div>
+<label class="fld"><span>Datum</span><input type="date" id="et-date" value="${x.d}"></label>
     <label class="fld"><span>Notiz</span><input id="et-note" value="${esc(x.n||'')}" placeholder="Notiz"></label>
     <button class="btn primary block" data-act="savetx">Speichern</button>
     <div class="row" style="margin-top:.6rem;margin-bottom:0">
@@ -815,12 +831,13 @@ function txEditHTML(){
       <button class="btn wide" data-act="closesheet">Abbrechen</button>
     </div>`;
 }
-function openTxEdit(id){editTxId=id;editAccId=null;openSheet(txEditHTML())}
+function openTxEdit(id){editTxId=id;editAccId=null;openSheet(txEditHTML());refreshTxSheetType();
+  const k=db.tx.find(t=>t.id===id)?.k;if(k){if(![...$('et-cat').options].some(o=>o.value===k))$('et-cat').add(new Option(k,k));$('et-cat').value=k}preview('et-')}
 function refreshTxSheetType(){
   const t=$('et-typ').value;
-  $('et-catwrap').hidden=t==='u';
+  $('et-catwrap').hidden=t==='u'&&!$('et-rl').checked;$('et-rlwrap').hidden=t!=='u';$('et-prwrap').hidden=t!=='a';
   $('et-towrap').hidden=t!=='u';
-  if(t!=='u'){const sel=$('et-cat').value||'';$('et-cat').innerHTML=opts((db.cats[t]||[]).map(c=>[c,c]),sel)}
+  {const sel=$('et-cat').value||'';$('et-cat').innerHTML=opts((db.cats[t==='u'?'a':t]||[]).map(c=>[c,c]),sel)}
   $('et-acc').innerHTML=accOpts($('et-acc').value,1);
   $('et-to').innerHTML=accOpts($('et-to').value,1);
 }
@@ -839,7 +856,7 @@ function iconPickerHTML(key){
 function render(){
   const m=$('month').value||ymd(new Date()).slice(0,7),inc=sum(m,'e'),out=sum(m,'a');
   const cur=ymd(new Date()).slice(0,7);
-  const avail=(inc-out)+recOpen(m,'e')-recOpen(m,'a')-recOpen(m,'u');
+  const avail=inc+recOpen(m,'e')-out-recExp(m);
   const pct=inc>0?Math.min(100,out/inc*100):0;
   const isCur=m===cur;
 
@@ -850,7 +867,7 @@ function render(){
 
   $('head').innerHTML=`<div class="hero ${avail<0?'neg':''}" data-act="availinfo" role="button" tabindex="0">
     <div class="hero-top">
-      <span class="hero-label">${isCur?'Verfügbar bis Monatsende':'Saldo des Monats'}</span>
+      <span class="hero-label">${isCur?'P&amp;L dieses Monats (voraussichtlich)':'P&amp;L des Monats'}</span>
       <i class="info-i">i</i>
     </div>
     <div class="big">${eur(avail)}</div>
@@ -864,45 +881,12 @@ function render(){
   const moved=new Set();
   for(const x of db.tx)if(x.d.startsWith(m)){moved.add(x.a);if(x.to)moved.add(x.to)}
   const vis=db.acc.filter(a=>!a.archived&&(moved.has(a.id)||balance(a.id)!==0));
-  $('ovAccs').innerHTML=groupNames().map(g=>{
-    const list=vis.filter(a=>(a.g||'Konten')===g);
-    if(!list.length)return '';
-    const key='ag:'+g,isClosed=closed.has(key);
-    const[gp,gn]=splitPN(list);
-    const rows=list.map(a=>{
-      const bal=balance(a.id),k='ov:'+a.id,isOpen=openKeys.has(k);
-      const txs=db.tx.filter(x=>x.a===a.id||x.to===a.id).sort((p,q)=>q.d.localeCompare(p.d));
-      return `<div class="acc-block">
-        <button class="acc-open" data-toggle="${esc(k)}" aria-expanded="${isOpen}">
-          <span class="acc-left">
-            <span class="li-text"><span class="li-title">${esc(a.n)}</span>
-            <span class="mut">Anfangsbestand ${eur(a.anfang||0)}${isIncluded(a)?'':' · nicht im Vermögen'}</span></span></span>
-          <span class="acc-right"><b class="amt ${bal<0?'out':bal>0?'in':''}">${eur(bal)}</b>${chev(isOpen)}</span>
-        </button>
-        ${isOpen?`<div class="acc-body">${dayGroupHTML(txs)}</div>`:''}
-      </div>`;
-    }).join('');
-    return `<div class="grp-h" data-toggle="${esc(key)}" role="button" aria-expanded="${!isClosed}">
-        <span class="grp-n">${esc(g)}</span>
-        <span class="grp-r"><b class="mut">${eur(gp+gn)}</b>${chev(!isClosed)}</span>
-      </div>`+
-      (isClosed?'':`<div class="card list">
-        <div class="gsum"><span>Vermögen <b class="in">${eur(gp)}</b></span><span>Schulden <b class="out">${eur(Math.abs(gn))}</b></span></div>
-        ${rows}</div>`);
-  }).join('')||'<p class="empty">Keine Konten mit Bewegung in diesem Monat.</p>';
-
-  const gk=groupNames().filter(g=>vis.some(a=>(a.g||'Konten')===g));
-  $('foldbtn').hidden=!gk.length;$('foldbtn').textContent=gk.some(g=>!closed.has('ag:'+g))?'⏶ Alle Konten zuklappen':'⏷ Alle Konten aufklappen';
-  $('legendBox').innerHTML=`<div class="txrow"><b>Kategorie</b><b>Notiz · Konto</b><b style="text-align:right">Betrag</b></div>
-    <p><span class="out">−</span> Ausgabe, <span class="in">+</span> Einnahme, 🔄 Umbuchung zwischen Konten, ⚖️ Korrektur (Kassensturz)</p>
-    <p>Saldo = Kontostand: Anfangsbestand plus alle Buchungen. Über jedem Tag stehen links die Ausgaben und rechts die Einnahmen.</p>
-    <p>${tops('a').map(c=>iconFor(c,'a')+' '+esc(c)).join(' · ')}</p>`;
-
-  const monthTx=db.tx.filter(x=>x.d.startsWith(m));
-  $('ovHT').textContent='Buchungen '+monthName(m);
-  $('ovList').innerHTML=dayGroupHTML(monthTx);
+  $('ovHT').textContent='Letzte Buchungen';
+  const last=db.tx.filter(x=>x.d<=ymd(new Date())).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8);
+  $('ovList').innerHTML=dayGroupHTML(last)+'<button class="btn block" data-tab="1">Alle Buchungen</button>';
 
   // Buchungen-Tab
+  const monthTx=db.tx.filter(x=>x.d.startsWith(m));
   const q=($('q').value||'').trim().toLowerCase(),fa=$('fAcc').value,ft=$('fTyp').value;
   if(!q&&!fa&&!ft){
     $('allList').innerHTML=`<div class="card">
@@ -1004,13 +988,13 @@ function render(){
   formLists();
 }
 
-function tab(i){
+function tab(i){document.activeElement?.blur();
   document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j));
   document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));
   $('fab').hidden=(i===4);
   scrollTo(0,0);
 }
-function reset(){editTxId=null;$('amt').value=$('note').value='';$('rep').value='';$('date').value=ymd(new Date());$('ftitleT').textContent='Neue Buchung';$('editbtns').hidden=true;$('replabel').hidden=false}
+function reset(){editTxId=null;$('amt').value=$('note').value='';$('rep').value='';$('rl').checked=$('pr').checked=false;$('pv').innerHTML='';$('date').value=ymd(new Date());$('ftitleT').textContent='Neue Buchung';$('editbtns').hidden=true;$('replabel').hidden=false}
 
 /* ---------- Monatswechsel mit Animation ---------- */
 const activeSections=()=>[...document.querySelectorAll('section.on')];
@@ -1029,7 +1013,7 @@ function shiftMonth(delta){
 
 /* ---------- Sheet ---------- */
 function openSheet(html){$('sheetBox').innerHTML=html;$('sheet').hidden=false;$('sheet').scrollTop=0}
-function closeSheet(){$('sheet').hidden=true;editAccId=null;editTxId=null}
+function closeSheet(){document.activeElement?.blur();$('sheet').hidden=true;editAccId=null;editTxId=null}
 $('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 
 async function backup(){
@@ -1059,9 +1043,9 @@ const act={backup,closesheet:closeSheet,
     if(!c||!d||(t!=='u'&&c<0))return alert('Bitte Betrag und Datum prüfen.');
     if(t==='u'&&$('acc').value===$('to').value)return alert('Bitte zwei verschiedene Konten wählen.');
     if(t!=='u'&&!$('acc').value)return alert('Bitte ein Konto wählen.');
-    const x={id:uid(),t,c,d,a:$('acc').value,to:t==='u'?$('to').value:'',k:t==='u'?'':$('cat').value,n:nice($('note').value)};
+    const x={id:uid(),t,c,d,a:$('acc').value,to:t==='u'?$('to').value:'',k:readForm('').k,n:nice($('note').value),...(readForm('').rl?{rl:1}:{}),...(readForm('').pr?{pr:1}:{})};
     if(!spielOk(x))return;
-    db.tx.push(x);
+    db.tx.push(x);db.last={...db.last,acc:x.a,...(x.to?{to:x.to}:{}),...(x.k?{['k'+(t==='u'?'a':t)]:x.k}:{})};
     if($('rep').value){const{id,d:_,...r}=x,day=+d.slice(8),iv=$('rep').value;db.rec.push({...r,iv,day,next:step(d,{iv,day})})}
     $('month').value=d.slice(0,7);reset();catchUp();render();tab(0)},
   savetx(){const x=db.tx.find(t=>t.id===editTxId);if(!x)return;
@@ -1069,7 +1053,7 @@ const act={backup,closesheet:closeSheet,
     if(!c||!d||(t!=='u'&&c<0))return alert('Bitte Betrag und Datum prüfen.');
     const a=$('et-acc').value,to=t==='u'?$('et-to').value:'';
     if(t==='u'&&a===to)return alert('Bitte zwei verschiedene Konten wählen.');
-    Object.assign(x,{t,c,d,a,to,k:t==='u'?'':$('et-cat').value,n:$('et-note').value.trim()});
+    Object.assign(x,{t,c,d,a,to,k:readForm('et-').k,rl:readForm('et-').rl,pr:readForm('et-').pr,n:$('et-note').value.trim()});
     save();closeSheet();render()},
   deltx(){if(!editTxId)return;if(!confirm('Buchung löschen?'))return;
     db.tx=db.tx.filter(x=>x.id!==editTxId);save();closeSheet();render()},
@@ -1119,39 +1103,25 @@ const act={backup,closesheet:closeSheet,
     save();$('preview').innerHTML='';$('csv').value='';render();alert(n+' Buchungen importiert.')},
   saveicon(b){const key=b.dataset.key,v=($('iconFree')?.value||'').trim();if(!v)return;db.caticon[key]=v;save();render();openSheet(iconPickerHTML(key))},
   reseticon(b){delete db.caticon[b.dataset.key];save();render();openSheet(iconPickerHTML(b.dataset.key))},
+  statcat(c){const[from,to]=getRangeBounds();
+    const txs=db.tx.filter(x=>x.d>=from&&x.d<=to&&isT(x,statFlow)&&(x.k===c||x.k.startsWith(c+' / '))).sort((a,b)=>b.d.localeCompare(a.d));
+    editAccId=null;editTxId=null;
+    openSheet(`<div class="sheet-head"><b>${esc(c)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div><div class="mut">${txs.length} Buchungen · ${eur(txs.reduce((s,x)=>s+x.c,0))}</div>${txs.map(txRowHTML).join('')}`)},
   budview(c){
     const m=$('month').value;
-    const txs=db.tx.filter(x=>x.d.startsWith(m)&&x.t==='a'&&(c==='*'||x.k===c||x.k.startsWith(c+' / '))&&(c!=='*'||db.bud[x.k.split(' / ')[0]])).sort((a,b)=>b.d.localeCompare(a.d));
+    const txs=db.tx.filter(x=>x.d.startsWith(m)&&isExp(x)&&(c==='*'||x.k===c||x.k.startsWith(c+' / '))&&(c!=='*'||db.bud[x.k.split(' / ')[0]])).sort((a,b)=>b.d.localeCompare(a.d));
     const tot=txs.reduce((s,x)=>s+x.c,0);
     editAccId=null;editTxId=null;
     openSheet(`<div class="sheet-head"><b>${c==='*'?'Gesamtbudget':esc(c)} · ${monthName(m)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
       <div class="mut" style="margin:-.3rem 0 .6rem">${txs.length} Buchungen · <b class="out">${eur(tot)}</b>${(c==='*'?tops('a').reduce((t,k)=>t+(db.bud[k]||0),0):db.bud[c])?` von ${eur(c==='*'?tops('a').reduce((t,k)=>t+(db.bud[k]||0),0):db.bud[c])}`:''}</div>
       ${txs.length?txs.map(txRowHTML).join(''):'<p class="empty">Keine Ausgaben dieser Kategorie in diesem Monat.</p>'}`);
   },
-  availinfo(){
-    const m=$('month').value||ymd(new Date()).slice(0,7);
-    const inc=sum(m,'e'),out=sum(m,'a');
-    const oIn=recOpen(m,'e'),oOut=recOpen(m,'a'),oU=recOpen(m,'u');
-    const avail=(inc-out)+oIn-oOut-oU;
-    const past=m<ymd(new Date()).slice(0,7);
-    const line=(l,v,cls)=>`<div class="kline"><span>${l}</span><b class="${cls||''}">${v}</b></div>`;
-    editAccId=null;editTxId=null;
-    openSheet(`
-      <div class="sheet-head"><b>${past?'Saldo des Monats':'Verfügbar bis Monatsende'}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>
-      <div class="mut" style="margin:-.3rem 0 .6rem">${monthName(m)}</div>
-      ${line('Einnahmen (gebucht)','+'+eur(inc),'in')}
-      ${line('Ausgaben (gebucht)','−'+eur(out),'out')}
-      ${line('Zwischensaldo',eur(inc-out),(inc-out)<0?'out':'in')}
-      <div class="sheet-sub">Noch offene wiederkehrende Buchungen</div>
-      ${line('Einnahmen','+'+eur(oIn),'in')}
-      ${line('Ausgaben','−'+eur(oOut),'out')}
-      ${line('Umbuchungen','−'+eur(oU),'')}
-      <div class="kline total"><span>${past?'Saldo':'Verfügbar'}</span><b class="${avail<0?'out':'in'}">${eur(avail)}</b></div>
-      <p class="mut" style="margin:.75rem 0 0;line-height:1.55">So wird gerechnet: Zuerst werden alle bereits gebuchten Einnahmen und Ausgaben dieses Monats saldiert. Danach werden die noch ausstehenden wiederkehrenden Buchungen (Miete, Gehalt, Abos …) abgezogen bzw. addiert, die in diesem Monat noch automatisch gebucht werden. Der Rest ist der Betrag, der bis Monatsende frei bleibt.</p>`);
-  }
+  availinfo(){const m=$('month').value,inc=sum(m,'e'),out=sum(m,'a'),oi=recOpen(m,'e'),oo=recExp(m);
+    openSheet(`<div class="sheet-head"><b>P&amp;L ${monthName(m)}</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>`+
+    [['Einnahmen',inc],['Noch erwartete Einnahmen',oi],['Ausgaben',-out],['Noch offene Fixkosten',-oo],['P&amp;L',inc+oi-out-oo]].map(([n,v])=>`<div class="kline"><span>${n}</span><b class="${v<0?'out':'in'}">${eur(v)}</b></div>`).join(''))}
 };
 
-$('fab').onclick=()=>{reset();tab(4)};
+$('fab').onclick=()=>{reset();formLists();useLast();tab(4);$('amt').focus({preventScroll:true})};
 
 document.addEventListener('click',e=>{
   const q=s=>e.target.closest(s);let b;
@@ -1162,13 +1132,14 @@ document.addEventListener('click',e=>{
   else if(b=q('[data-flow]')){statFlow=b.dataset.flow;document.querySelectorAll('#flowSeg button').forEach(x=>x.classList.toggle('on',x===b));renderStats()}
   else if(b=q('[data-toggle]')){const k=b.dataset.toggle;
     const set=(k.startsWith('ov:')||k.startsWith('st:'))?openKeys:closed;
-    set.has(k)?set.delete(k):set.add(k);render()}
+    set.has(k)?set.delete(k):set.add(k);render();refreshAccSheet()}
+  else if(b=q('[data-statcat]'))act.statcat(b.dataset.statcat);
   else if(b=q('[data-budview]'))act.budview(b.dataset.budview);
   else if(b=q('[data-cicon]')){editAccId=null;editTxId=null;openSheet(iconPickerHTML(b.dataset.cicon))}
   else if(b=q('[data-seticon]')){db.caticon[b.dataset.seticon]=b.dataset.emoji;save();render();openSheet(iconPickerHTML(b.dataset.seticon))}
-  else if(b=q('[data-quick]')){reset();$('typ').value='a';formLists();
+  else if(b=q('[data-quick]')){reset();$('typ').value='a';formLists();useLast();
     const c=b.dataset.quick;if(db.cats.a.includes(c))$('cat').value=c;
-    $('ftitleT').textContent='Neue Buchung';tab(4)}
+    $('ftitleT').textContent='Neue Buchung';tab(4);preview('');$('amt').focus({preventScroll:true})}
   else if(b=q('[data-edit-acc]'))openAccEditor(b.dataset.editAcc);
   else if(b=q('[data-act]'))act[b.dataset.act](b);
   else if(b=q('[data-rm]')){if(confirm('Entfernen?')){db[b.dataset.rm].splice(b.dataset.i,1);save();render()}}
@@ -1193,7 +1164,28 @@ let qTimer;
 $('q').oninput=()=>{clearTimeout(qTimer);qTimer=setTimeout(render,180)};
 $('fAcc').onchange=render;
 $('fTyp').onchange=render;
-$('typ').onchange=formLists;
+function openPicker(sel,title){
+  document.activeElement?.blur();
+  const cat=/cat$/.test(sel.id),t=$(sel.id.startsWith('et-')?'et-typ':'typ').value,type=t==='e'?'e':'a';
+  const box=document.createElement('div');box.id='picker';
+  box.innerHTML=`<div class="pk" role="dialog" aria-label="${esc(title)}"><div class="pkh"><span>${esc(title)}</span><button aria-label="Schließen">×</button></div><div class="pkg">${[...sel.options].map((o,i)=>{
+    const icon=cat&&!/^\p{Extended_Pictographic}/u.test(o.text)?iconFor(o.value,type)+' ':'';
+    return `<button data-i="${i}" class="${i===sel.selectedIndex?'sel':''}">${icon}${esc(o.text)}</button>`}).join('')}</div></div>`;
+  box.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-i]');
+    if(b){sel.selectedIndex=+b.dataset.i;sel.dispatchEvent(new Event('change',{bubbles:true}))}
+    if(b||e.target===box||e.target.closest('.pkh button'))box.remove()};
+  document.body.append(box)}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('label:has(>#cat,>#acc,>#to,>#et-cat,>#et-acc,>#et-to)');
+  if(!f)return;e.preventDefault();e.stopPropagation();
+  openPicker(f.querySelector('select'),f.querySelector('span').textContent)},true);
+$('typ').onchange=()=>{formLists();useLast()};
+document.addEventListener('input',e=>{const el=e.target,id=el.id;
+  if(id==='amt'||id==='et-amt'){const d=el.value.replace(/\D/g,''),neg=el.value.startsWith('-')?'-':'';el.value=d?neg+(Number(d)/100).toFixed(2).replace('.',','):''}
+  const p=id.startsWith('et-')?'et-':'';if(/^(et-)?(amt|date)$/.test(id))preview(p)});
+document.addEventListener('change',e=>{const id=e.target.id;if(!/^(et-)?(typ|cat|acc|to|date|rl|pr)$/.test(id))return;
+  const p=id.startsWith('et-')?'et-':'';if(id.endsWith('rl')){if(p)refreshTxSheetType();else{formLists();useLast()}if(e.target.checked&&[...$(p+'cat').options].some(o=>o.value==='Fixkosten'))$(p+'cat').value='Fixkosten'}preview(p)});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)){const y=scrollY;scrollTo(0,y+1);scrollTo(0,y)}},150));
 $('month').onchange=render;
 
 /* ---------- Wischen mit Mitzieh-Effekt ---------- */
@@ -1280,10 +1272,10 @@ function renderPlan(){
 
   const L=new Set(db.liquid),fixed=new Set(db.rec.map(r=>low(r.n)).filter(Boolean));
   const past=[1,2,3,4,5,6].map(i=>ymd(new Date(now.getFullYear(),now.getMonth()-i,1)).slice(0,7)).filter(m=>db.tx.some(x=>x.d.startsWith(m)));
-  const vari=t=>med(past.map(m=>db.tx.reduce((s,x)=>s+(x.t===t&&x.d.startsWith(m)&&!fixed.has(low(x.n))?x.c:0),0)));
+  const vari=t=>med(past.map(m=>db.tx.reduce((s,x)=>s+(isT(x,t)&&x.d.startsWith(m)&&!fixed.has(low(x.n))?x.c:0),0)));
   const vi=vari('e'),va=vari('a');
   const flow=r=>r.t==='e'?r.c:r.t==='a'?-r.c:(L.has(r.to)?r.c:0)-(L.has(r.a)?r.c:0);
-  const rules=Math.round(db.rec.reduce((s,r)=>s+flow(r)*perMonth(r),0)),costs=va+db.rec.reduce((s,r)=>s+(r.t==='a'?r.c*perMonth(r):0),0);
+  const rules=Math.round(db.rec.reduce((s,r)=>s+flow(r)*perMonth(r),0)),costs=va+db.rec.reduce((s,r)=>s+(isExp(r)?r.c*perMonth(r):0),0);
   const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
   let bal=db.liquid.reduce((s,id)=>s+balance(id),0)-Math.round(va*(1-now.getDate()/dim))+db.rec.reduce((s,r)=>s+flow(r)*times(r,cur),0);
   const net=vi-va+rules;
@@ -1301,7 +1293,7 @@ try{gh=JSON.parse(localStorage.getItem(GH))||{}}catch{gh={}}
 const keep=()=>localStorage.setItem(GH,JSON.stringify(gh));
 const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h+':'+s.length};
 const b64=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=32768)o+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(o)};
-const status=t=>$('cloud').textContent=$('ghs').textContent=t||(gh.token?`Verbunden mit ${gh.repo}. ${gh.at?'Zuletzt gesichert: '+gh.at:'Noch nicht gesichert.'}`:'Nicht verbunden.');
+const status=t=>$('cloud').textContent=$('ghs').textContent=t||(gh.token?(gh.at?'Zuletzt gesichert: '+gh.at:'Noch nicht gesichert.'):'Nicht verbunden.');
 const payload=()=>JSON.stringify({...db,bak:''});
 function schedule(){clearTimeout(timer);timer=setTimeout(sync,1500)}
 async function api(path,o={},accept='application/vnd.github+json'){
