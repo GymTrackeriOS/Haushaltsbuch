@@ -684,7 +684,7 @@ function lineData(flowTx,from,to){
   const bucket=new Map();
   if(days<=200){
     for(const [k,v] of map){const iw=isoWeek(new Date(k+'T00:00:00'));const key=iw.y+'-W'+pad(iw.w);bucket.set(key,(bucket.get(key)||0)+v)}
-    return{pts:[...bucket.entries()].sort((a,b)=>a[0].localeCompare(b[0])),label:k=>'KW '+k.slice(5),mode:'Woche'};
+    return{pts:[...bucket.entries()].sort((a,b)=>a[0].localeCompare(b[0])),label:k=>'K'+k.slice(5),mode:'Woche'};
   }
   for(const [k,v] of map){const key=k.slice(0,7);bucket.set(key,(bucket.get(key)||0)+v)}
   return{pts:[...bucket.entries()].sort((a,b)=>a[0].localeCompare(b[0])),label:k=>MONTHS[+k.slice(5,7)-1],mode:'Monat'};
