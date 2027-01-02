@@ -258,7 +258,7 @@ details.card summary::after{content:"▾";color:var(--accent);font-weight:900}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
-html,body{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}
+@media (pointer:coarse){html,body{overflow-x:hidden;overscroll-behavior:none;touch-action:pan-x pan-y}}
 input,select,textarea{font-size:16px!important}
 .acc-row>.acc-open{flex:1 1 0;min-width:0;width:auto}.acc-row .li-text{overflow:hidden}.acc-row>.eye-switch{flex:0 0 50px}
 #ovList{background:none;border:0;box-shadow:none;padding:0}
@@ -278,7 +278,7 @@ body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none
 @keyframes shimmer{to{transform:translate3d(7%,-5%,0) rotate(9deg)}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 [data-statcat]{cursor:pointer}
-#cat,#acc,#to,#et-cat,#et-acc,#et-to{pointer-events:none}
+#cat,#acc,#to,#et-cat,#et-acc,#et-to,#re-cat,#re-acc,#re-to{pointer-events:none}
 #picker{position:fixed;inset:0;z-index:2000;display:flex;align-items:flex-end;background:rgba(0,0,0,.45)}
 #picker .pk{width:100%;max-height:65vh;display:flex;flex-direction:column;background:var(--card);border-radius:18px 18px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)}
 #picker .pkh{display:flex;justify-content:space-between;align-items:center;padding:.6rem 1rem;font-weight:800;border-bottom:1px solid var(--line)}
@@ -972,7 +972,7 @@ function render(){
   }).join('');
 
   $('goals').innerHTML=db.goals.map((g,i)=>{const v=balance(g.acc);return `<div class="card"><div class="bud-top"><div><b>🏆 ${esc(g.n)}</b><div class="mut">${eur(v)} von ${eur(g.c)} · ${esc(accName(g.acc))}</div></div><button class="iconbtn" data-rm="goals" data-i="${i}" aria-label="Ziel entfernen">×</button></div>${meter(v,g.c)}</div>`}).join('');
-  $('recs').innerHTML=db.rec.map((r,i)=>`<div class="li"><div class="li-left"><div class="ico">🔁</div><div class="li-text"><div class="li-title">${esc(r.n||r.k||'Umbuchung')}</div><div class="mut">${eur(r.c)} · nächste am ${de(r.next)}</div><select data-iv="${i}" aria-label="Intervall">${opts([['w','Wöchentlich'],['2w','Alle 2 Wochen'],['m','Monatlich']],r.iv||'m')}</select></div></div><button class="iconbtn" data-rm="rec" data-i="${i}" aria-label="Wiederholung entfernen">×</button></div>`).join('')||'<p class="empty">Beim Buchen eine Wiederholung wählen.</p>';
+  $('recs').innerHTML=db.rec.map((r,i)=>`<div class="li"><div class="li-left"><div class="ico">🔁</div><div class="li-text"><div class="li-title">${esc(r.n||r.k||'Umbuchung')}</div><div class="mut">${eur(r.c)} · nächste am ${de(r.next)}</div><select data-iv="${i}" aria-label="Intervall">${opts([['w','Wöchentlich'],['2w','Alle 2 Wochen'],['m','Monatlich']],r.iv||'m')}</select></div></div><button data-recedit="${i}" aria-label="Bearbeiten">✏️</button><button class="iconbtn" data-rm="rec" data-i="${i}" aria-label="Wiederholung entfernen">×</button></div>`).join('')||'<p class="empty">Beim Buchen eine Wiederholung wählen.</p>';
   $('cats').innerHTML=['a','e'].map(t=>db.cats[t].map((c,i)=>
     `<div class="li">
       <button class="catbtn" data-cicon="${esc(t+'|'+c)}" title="Icon wählen">${esc(iconFor(c,t))}</button>
@@ -1166,7 +1166,7 @@ $('fAcc').onchange=render;
 $('fTyp').onchange=render;
 function openPicker(sel,title){
   document.activeElement?.blur();
-  const cat=/cat$/.test(sel.id),t=$(sel.id.startsWith('et-')?'et-typ':'typ').value,type=t==='e'?'e':'a';
+  const cat=/cat$/.test(sel.id),t=sel.id.startsWith('re-')?db.rec[editRec].t:$(sel.id.startsWith('et-')?'et-typ':'typ').value,type=t==='e'?'e':'a';
   const box=document.createElement('div');box.id='picker';
   box.innerHTML=`<div class="pk" role="dialog" aria-label="${esc(title)}"><div class="pkh"><span>${esc(title)}</span><button aria-label="Schließen">×</button></div><div class="pkg">${[...sel.options].map((o,i)=>{
     const icon=cat&&!/^\p{Extended_Pictographic}/u.test(o.text)?iconFor(o.value,type)+' ':'';
@@ -1176,12 +1176,37 @@ function openPicker(sel,title){
     if(b||e.target===box||e.target.closest('.pkh button'))box.remove()};
   document.body.append(box)}
 document.addEventListener('click',e=>{
-  const f=e.target.closest('label:has(>#cat,>#acc,>#to,>#et-cat,>#et-acc,>#et-to)');
+  const f=e.target.closest('label:has(>#cat,>#acc,>#to,>#et-cat,>#et-acc,>#et-to,>#re-cat,>#re-acc,>#re-to)');
   if(!f)return;e.preventDefault();e.stopPropagation();
   openPicker(f.querySelector('select'),f.querySelector('span').textContent)},true);
+let editRec;
+function openRecEdit(i){const r=db.rec[i];editRec=i;editTxId=editAccId=null;
+  const f=(id,label,html)=>`<label class="fld" id="${id}wrap"><span>${label}</span>${html}</label>`,cats=db.cats[r.t==='e'?'e':'a'].map(c=>[c,c]);
+  openSheet(`<div class="sheet-head"><b>🔁 Wiederholung bearbeiten</b><button class="iconbtn" data-act="closesheet" aria-label="Schließen">×</button></div>`
+    +f('re-amt','Betrag',`<input id="re-amt" inputmode="numeric" value="${(r.c/100).toFixed(2).replace('.',',')}">`)
+    +f('re-cat','Kategorie',`<select id="re-cat">${opts(cats,r.k||'Fixkosten')}</select>`)
+    +f('re-acc','Konto',`<select id="re-acc">${accOpts(r.a)}</select>`)
+    +(r.t==='u'?f('re-to','Zielkonto',`<select id="re-to">${accOpts(r.to)}</select>`)+`<label class="check"><input type="checkbox" id="re-rl" ${r.rl?'checked':''}><span>Rücklage (zählt als Ausgabe)</span></label>`:'')
+    +f('re-iv','Intervall',`<select id="re-iv">${opts([['w','Wöchentlich'],['2w','Alle 2 Wochen'],['m','Monatlich']],r.iv||'m')}</select>`)
+    +f('re-next','Nächste Buchung',`<input type="date" id="re-next" value="${r.next}">`)
+    +f('re-note','Notiz',`<input id="re-note" value="${esc(r.n)}">`)
+    +`<button class="btn primary block" data-recsave>Speichern</button><button class="btn danger block" data-recdel style="margin-top:.5rem">Wiederholung löschen</button>`);
+  const cw=()=>$('re-catwrap').hidden=r.t==='u'&&!$('re-rl').checked;cw();if($('re-rl'))$('re-rl').onchange=cw}
+document.addEventListener('click',e=>{const q=a=>e.target.closest(a);let b;
+  if(b=q('[data-recedit]'))return openRecEdit(+b.dataset.recedit);
+  const r=db.rec[editRec];
+  if(q('[data-recsave]')){const c=cents($('re-amt').value),next=$('re-next').value,rl=r.t==='u'&&$('re-rl').checked,to=r.t==='u'?$('re-to').value:'',n=nice($('re-note').value);
+    if(!(c>0)||!next)return alert('Bitte Betrag und Datum prüfen.');
+    if(to&&to===$('re-acc').value)return alert('Bitte zwei verschiedene Konten wählen.');
+    if(next<ymd(new Date())&&!confirm('Das Datum liegt in der Vergangenheit. Fehlende Buchungen werden nachgeholt. Fortfahren?'))return;
+    const old=(r.n||'').trim().toLowerCase();
+    if(old&&old!==n.toLowerCase())for(const g of db.res||[])if(g.note===old){(g.old??=[]).push(old);g.note=n.toLowerCase()}
+    Object.assign(r,{c,next,n,day:+next.slice(8),iv:$('re-iv').value,a:$('re-acc').value,to,k:r.t!=='u'||rl?$('re-cat').value:'',rl:rl?1:0});
+    closeSheet();catchUp();render()}
+  else if(q('[data-recdel]')&&confirm('Wiederholung löschen? Bisherige Buchungen bleiben erhalten.')){db.rec.splice(editRec,1);closeSheet();save();render()}});
 $('typ').onchange=()=>{formLists();useLast()};
 document.addEventListener('input',e=>{const el=e.target,id=el.id;
-  if(id==='amt'||id==='et-amt'){const d=el.value.replace(/\D/g,''),neg=el.value.startsWith('-')?'-':'';el.value=d?neg+(Number(d)/100).toFixed(2).replace('.',','):''}
+  if(/^((et|re)-)?amt$/.test(id)){const d=el.value.replace(/\D/g,''),neg=el.value.startsWith('-')?'-':'';el.value=d?neg+(Number(d)/100).toFixed(2).replace('.',','):''}
   const p=id.startsWith('et-')?'et-':'';if(/^(et-)?(amt|date)$/.test(id))preview(p)});
 document.addEventListener('change',e=>{const id=e.target.id;if(!/^(et-)?(typ|cat|acc|to|date|rl|pr)$/.test(id))return;
   const p=id.startsWith('et-')?'et-':'';if(id.endsWith('rl')){if(p)refreshTxSheetType();else{formLists();useLast()}if(e.target.checked&&[...$(p+'cat').options].some(o=>o.value==='Fixkosten'))$(p+'cat').value='Fixkosten'}preview(p)});
@@ -1261,7 +1286,7 @@ function renderPlan(){
   $('res').innerHTML=db.res.map((r,i)=>{
     while(r.due<today){r.due=addYear(r.due,1);r.start=0}
     const from=addYear(r.due,-1),rule=db.rec.find(x=>low(x.n)===r.note);
-    const saved=r.start+db.tx.reduce((s,x)=>s+((x.t==='a'||x.t==='u')&&low(x.n)===r.note&&x.d>from&&x.d<=today?x.c:0),0);
+    const saved=r.start+db.tx.reduce((s,x)=>s+((x.t==='a'||x.t==='u')&&(low(x.n)===r.note||r.old?.includes(low(x.n)))&&x.d>from&&x.d<=today?x.c:0),0);
     let left=0;if(rule)for(let d=rule.next;d<=r.due;d=step(d,rule))left++;
     const miss=r.c-saved-(rule?.c||0)*left;
     return `<div class="card"><div class="bud-top"><b>🛡️ ${esc(r.n)}</b><button class="iconbtn" data-rm="res" data-i="${i}" aria-label="Rücklage entfernen">×</button></div>${meter(saved,r.c)}
